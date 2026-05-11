@@ -31,6 +31,7 @@ files:
   - icon.png
   - images/tizen_32.png
   - index.html
+  - js/background.js
   - js/game.js
   - js/input.js
   - js/main.js

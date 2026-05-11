@@ -139,23 +139,23 @@ export class SnakeGame {
             return;
         }
 
-        ctx.fillStyle = '#111';
+        ctx.fillStyle = '#121411';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         var cell = this.cellSize;
         for (var x = 0; x < this.gridSize; x += 1) {
             for (var y = 0; y < this.gridSize; y += 1) {
-                ctx.strokeStyle = '#222';
+                ctx.strokeStyle = '#252a22';
                 ctx.lineWidth = 1;
                 ctx.strokeRect(x * cell, y * cell, cell, cell);
             }
         }
 
-        ctx.fillStyle = '#c33';
+        ctx.fillStyle = '#d85b4a';
         ctx.fillRect(this.apple.x * cell + 2, this.apple.y * cell + 2, cell - 4, cell - 4);
 
         this.snake.forEach(function(segment, index) {
-            ctx.fillStyle = index === 0 ? '#9bff00' : '#52b700';
+            ctx.fillStyle = index === 0 ? '#bdfc5a' : '#5abf61';
             ctx.fillRect(segment.x * cell + 2, segment.y * cell + 2, cell - 4, cell - 4);
         });
     }

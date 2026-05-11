@@ -1,7 +1,8 @@
 import { SnakeGame } from './game.js';
 import { InputController } from './input.js';
+import { BackgroundScene } from './background.js';
 
-var canvas, ctx, scoreEl, messageEl;
+var backgroundCanvas, backgroundScene, canvas, ctx, scoreEl, messageEl;
 var audioContext;
 var soundEnabled = false;
 var game;
@@ -19,13 +20,16 @@ var debugClearTimerId = null;
 function init() {
     console.log('init() called');
     debugConfig.enabled = resolveDebugMode();
+    backgroundCanvas = document.getElementById('backgroundCanvas');
     canvas = document.getElementById('gameCanvas');
     ctx = canvas.getContext('2d');
     scoreEl = document.getElementById('score');
     messageEl = document.getElementById('message');
     debugOverlayEl = document.getElementById('debugOverlay');
+    backgroundScene = new BackgroundScene(backgroundCanvas);
     game = new SnakeGame();
 
+    backgroundScene.start();
     initAudio();
 
     document.addEventListener('visibilitychange', function() {

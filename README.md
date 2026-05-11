@@ -20,6 +20,7 @@ TizenDemo is a Samsung TV Tizen web app that implements a Snake game for remote-
 ├── css/style.css             # App styling
 ├── docs/game-pad.md          # Samsung TV gamepad notes
 ├── index.html                # Main page
+├── js/background.js          # Canvas background scene
 ├── js/game.js                # Snake state, update, and rendering logic
 ├── js/input.js               # Keyboard, Tizen remote, and gamepad input
 ├── js/main.js                # App wiring, audio, UI, and debug overlay

@@ -3,10 +3,31 @@
 }
 
 body {
-    margin: 20px auto;
-    background-color: #0b0b17;
-    color: #eee;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px 0;
+    background-color: #111312;
+    color: #f1eee7;
     text-align: center;
+    overflow-x: hidden;
+}
+
+body > header,
+body > main,
+body > footer {
+    position: relative;
+    z-index: 1;
+}
+
+#backgroundCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    background: #111312;
+    pointer-events: none;
 }
 
 header {
@@ -16,19 +37,22 @@ header {
 header h1 {
     font-size: 3rem;
     margin: 0;
+    color: #f5f0e8;
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.48);
 }
 
 .subtitle {
     font-size: 1.2rem;
-    color: #bbb;
+    color: #c7d3c9;
     margin-top: 10px;
 }
 
 #game-container {
     display: inline-block;
-    border: 6px solid #333;
-    background: #111;
+    border: 6px solid rgba(202, 216, 196, 0.22);
+    background: rgba(17, 19, 18, 0.86);
     padding: 10px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
 }
 
 #gameInfo {
@@ -47,12 +71,12 @@ header h1 {
 
 canvas {
     display: block;
-    background: #111;
+    background: #121411;
 }
 
 footer p {
     margin-top: 22px;
-    color: #888;
+    color: #aab3aa;
     font-size: 1rem;
 }
 
