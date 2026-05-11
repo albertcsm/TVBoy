@@ -28,10 +28,23 @@ TizenDemo is a Samsung TV Tizen web app that implements a Snake game for remote-
 - Tizen Studio or the Tizen CLI
 - Samsung TV Tizen profile support
 - A configured Tizen signing profile for packaging and device install
+- Node.js and npm for local development with hot reload
 
 ## Run Locally
 
-For a quick browser check, open `index.html` directly. Keyboard controls map to the same key codes used by TV remotes:
+Install local development dependencies:
+
+```sh
+npm install
+```
+
+Start the Vite dev server:
+
+```sh
+npm run dev
+```
+
+Then open the local URL shown by Vite, usually `http://localhost:5173/`. Keyboard controls map to the same key codes used by TV remotes:
 
 - Arrow keys: move the snake
 - Enter: start or restart
