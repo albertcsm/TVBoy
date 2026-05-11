@@ -31,6 +31,8 @@ files:
   - icon.png
   - images/tizen_32.png
   - index.html
+  - js/game.js
+  - js/input.js
   - js/main.js
 
 # list of files to exclude based on the matched patterns
@@ -57,4 +59,3 @@ excludes:
 
 # project dependencies
 deps: []
-

@@ -55,3 +55,40 @@ footer p {
     color: #888;
     font-size: 1rem;
 }
+
+.debug-overlay {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: none;
+    width: 88vw;
+    max-width: 720px;
+    min-height: 44px;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.debug-overlay.is-active {
+    display: flex;
+}
+
+.debug-key-chip {
+    min-width: 76px;
+    max-width: 180px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.62);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}

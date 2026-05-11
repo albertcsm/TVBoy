@@ -1,35 +1,32 @@
-var game = {
-    gridSize: 20,
-    cellSize: 30,
-    snake: [],
-    apple: { x: 0, y: 0 },
-    direction: 'right',
-    nextDirection: 'right',
-    score: 0,
-    running: false,
-    gameOver: false,
-    timerId: null,
-    speed: 120
-};
+import { SnakeGame } from './game.js';
+import { InputController } from './input.js';
 
 var canvas, ctx, scoreEl, messageEl;
 var audioContext;
 var soundEnabled = false;
+var game;
+var inputController;
+var timerId = null;
+var debugConfig = {
+    enabled: false,
+    maxRecentKeys: 8,
+    idleClearMs: 2000,
+    storageKey: 'tizenSnake.debug'
+};
+var debugOverlayEl;
+var debugClearTimerId = null;
 
 function init() {
     console.log('init() called');
+    debugConfig.enabled = resolveDebugMode();
     canvas = document.getElementById('gameCanvas');
     ctx = canvas.getContext('2d');
     scoreEl = document.getElementById('score');
     messageEl = document.getElementById('message');
+    debugOverlayEl = document.getElementById('debugOverlay');
+    game = new SnakeGame();
 
-    try {
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        soundEnabled = true;
-    } catch (e) {
-        soundEnabled = false;
-        console.warn('AudioContext not available:', e);
-    }
+    initAudio();
 
     document.addEventListener('visibilitychange', function() {
         if (document.hidden) {
@@ -37,74 +34,233 @@ function init() {
         }
     });
 
-    document.addEventListener('keydown', handleKeydown);
+    inputController = new InputController({
+        onDirection: setDirection,
+        onStart: startOrRestartGame,
+        onExit: exitApp,
+        onDebugToggle: toggleDebugMode,
+        onDebugKey: recordDebugKeyPress,
+        onGamepadInput: recordDebugGamepadInput
+    });
+    inputController.start();
 
     resetGame();
     draw();
 }
 
-function handleKeydown(e) {
-    switch (e.keyCode) {
-        case 37:
-            setDirection('left');
-            break;
-        case 38:
-            setDirection('up');
-            break;
-        case 39:
-            setDirection('right');
-            break;
-        case 40:
-            setDirection('down');
-            break;
-        case 13:
-            if (!game.running || game.gameOver) {
-                resetGame();
-                startGame();
-            }
-            break;
-        case 10009:
-            tizen.application.getCurrentApplication().exit();
-            break;
-        default:
-            console.log('Key code : ' + e.keyCode);
-            break;
+function initAudio() {
+    try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        soundEnabled = true;
+    } catch (e) {
+        soundEnabled = false;
+        console.warn('AudioContext not available:', e);
+    }
+}
+
+function setDirection(dir) {
+    game.setDirection(dir);
+}
+
+function startOrRestartGame() {
+    if (!game.isRunning() || game.isGameOver()) {
+        resetGame();
+        startGame();
+    }
+}
+
+function exitApp() {
+    if (window.tizen && window.tizen.application) {
+        window.tizen.application.getCurrentApplication().exit();
     }
 }
 
 function resetGame() {
-    game.snake = [
-        { x: 10, y: 10 },
-        { x: 9, y: 10 },
-        { x: 8, y: 10 }
-    ];
-    game.direction = 'right';
-    game.nextDirection = 'right';
-    game.score = 0;
-    game.running = false;
-    game.gameOver = false;
+    game.reset();
     messageEl && (messageEl.textContent = 'Press CENTER/OK to start');
-    scoreEl && (scoreEl.textContent = 'Score: ' + game.score);
-    placeApple();
+    updateScore();
 }
 
 function startGame() {
-    if (game.timerId) {
-        clearInterval(game.timerId);
+    if (timerId) {
+        clearInterval(timerId);
     }
-    game.running = true;
-    game.gameOver = false;
+
+    game.start();
     messageEl.textContent = 'Game started. Use remote arrows to move.';
     playStartSound();
-    game.timerId = setInterval(gameLoop, game.speed);
+    timerId = setInterval(gameLoop, game.getSpeed());
 }
 
 function stopGame() {
-    game.running = false;
-    if (game.timerId) {
-        clearInterval(game.timerId);
-        game.timerId = null;
+    game.stop();
+    if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
     }
+}
+
+function gameLoop() {
+    var result;
+
+    if (!game.isRunning()) {
+        return;
+    }
+
+    result = game.update();
+
+    if (result.ateApple) {
+        updateScore();
+        playEatSound();
+    }
+
+    if (result.gameOver) {
+        stopGame();
+        messageEl.textContent = 'Game over! Press CENTER/OK to restart.';
+        playGameOverSound();
+    }
+
+    draw();
+}
+
+function updateScore() {
+    scoreEl && (scoreEl.textContent = 'Score: ' + game.getScore());
+}
+
+function draw() {
+    game.draw(ctx, canvas);
+}
+
+function resolveDebugMode() {
+    var queryValue = getQueryParam('debug');
+
+    if (queryValue === '1' || queryValue === 'true') {
+        setStoredDebugMode('1');
+        return true;
+    }
+
+    if (queryValue === '0' || queryValue === 'false') {
+        setStoredDebugMode('0');
+        return false;
+    }
+
+    return getStoredDebugMode() === '1';
+}
+
+function getQueryParam(name) {
+    var query = window.location.search ? window.location.search.substring(1) : '';
+    var pairs = query ? query.split('&') : [];
+    var i;
+
+    for (i = 0; i < pairs.length; i += 1) {
+        var parts = pairs[i].split('=');
+        var key = decodeURIComponent(parts[0] || '');
+        if (key === name) {
+            return decodeURIComponent((parts[1] || '').replace(/\+/g, ' ')).toLowerCase();
+        }
+    }
+
+    return null;
+}
+
+function getStoredDebugMode() {
+    try {
+        return window.localStorage.getItem(debugConfig.storageKey);
+    } catch (e) {
+        return null;
+    }
+}
+
+function setStoredDebugMode(value) {
+    try {
+        window.localStorage.setItem(debugConfig.storageKey, value);
+    } catch (e) {
+        console.warn('Unable to persist debug mode:', e);
+    }
+}
+
+function toggleDebugMode() {
+    debugConfig.enabled = !debugConfig.enabled;
+    setStoredDebugMode(debugConfig.enabled ? '1' : '0');
+
+    if (debugConfig.enabled) {
+        addDebugChip('DEBUG ON');
+        scheduleDebugClear();
+    } else {
+        clearDebugKeyPresses();
+    }
+}
+
+function recordDebugKeyPress(e) {
+    if (!debugConfig.enabled || !debugOverlayEl) {
+        return;
+    }
+
+    addDebugChip(getDebugKeyLabel(e));
+    scheduleDebugClear();
+}
+
+function recordDebugGamepadInput(label) {
+    if (!debugConfig.enabled || !debugOverlayEl) {
+        return;
+    }
+
+    addDebugChip('PAD ' + label);
+    scheduleDebugClear();
+}
+
+function addDebugChip(label) {
+    if (!debugOverlayEl) {
+        return;
+    }
+
+    var chip = document.createElement('div');
+    chip.className = 'debug-key-chip';
+    chip.textContent = label;
+    debugOverlayEl.appendChild(chip);
+    debugOverlayEl.className = 'debug-overlay is-active';
+
+    while (debugOverlayEl.childNodes.length > debugConfig.maxRecentKeys) {
+        debugOverlayEl.removeChild(debugOverlayEl.firstChild);
+    }
+}
+
+function scheduleDebugClear() {
+    if (debugClearTimerId) {
+        clearTimeout(debugClearTimerId);
+    }
+
+    debugClearTimerId = setTimeout(clearDebugKeyPresses, debugConfig.idleClearMs);
+}
+
+function clearDebugKeyPresses() {
+    if (!debugOverlayEl) {
+        return;
+    }
+
+    while (debugOverlayEl.firstChild) {
+        debugOverlayEl.removeChild(debugOverlayEl.firstChild);
+    }
+
+    debugOverlayEl.className = 'debug-overlay';
+    debugClearTimerId = null;
+}
+
+function getDebugKeyLabel(e) {
+    var names = {
+        13: 'CENTER/OK',
+        37: 'LEFT',
+        38: 'UP',
+        39: 'RIGHT',
+        40: 'DOWN',
+        48: '0',
+        96: 'NUMPAD 0',
+        406: 'BLUE',
+        10009: 'RETURN'
+    };
+    var name = names[e.keyCode] || e.key || 'KEY';
+
+    return name + ' ' + e.keyCode;
 }
 
 function playSound(frequency, duration, type) {
@@ -146,132 +302,6 @@ function playGameOverSound() {
     setTimeout(function() {
         playSound(140, 240, 'sawtooth');
     }, 200);
-}
-
-function gameLoop() {
-    if (!game.running) {
-        return;
-    }
-    updateSnake();
-    draw();
-}
-
-function setDirection(dir) {
-    var opposite = {
-        left: 'right',
-        right: 'left',
-        up: 'down',
-        down: 'up'
-    };
-    if (opposite[dir] === game.direction) {
-        return;
-    }
-    game.nextDirection = dir;
-}
-
-function updateSnake() {
-    if (game.gameOver) {
-        return;
-    }
-
-    var head = { x: game.snake[0].x, y: game.snake[0].y };
-    game.direction = game.nextDirection;
-
-    switch (game.direction) {
-        case 'left':
-            head.x -= 1;
-            break;
-        case 'right':
-            head.x += 1;
-            break;
-        case 'up':
-            head.y -= 1;
-            break;
-        case 'down':
-            head.y += 1;
-            break;
-    }
-
-    if (head.x < 0) {
-        head.x = game.gridSize - 1;
-    } else if (head.x >= game.gridSize) {
-        head.x = 0;
-    }
-    if (head.y < 0) {
-        head.y = game.gridSize - 1;
-    } else if (head.y >= game.gridSize) {
-        head.y = 0;
-    }
-
-    if (isCollision(head)) {
-        gameOver();
-        return;
-    }
-
-    game.snake.unshift(head);
-
-    if (head.x === game.apple.x && head.y === game.apple.y) {
-        game.score += 1;
-        scoreEl.textContent = 'Score: ' + game.score;
-        playEatSound();
-        placeApple();
-    } else {
-        game.snake.pop();
-    }
-}
-
-function isCollision(position) {
-    return game.snake.some(function(segment) {
-        return segment.x === position.x && segment.y === position.y;
-    });
-}
-
-function gameOver() {
-    stopGame();
-    game.gameOver = true;
-    messageEl.textContent = 'Game over! Press CENTER/OK to restart.';
-    playGameOverSound();
-}
-
-function placeApple() {
-    var valid = false;
-    while (!valid) {
-        var x = Math.floor(Math.random() * game.gridSize);
-        var y = Math.floor(Math.random() * game.gridSize);
-        valid = !game.snake.some(function(segment) {
-            return segment.x === x && segment.y === y;
-        });
-        if (valid) {
-            game.apple.x = x;
-            game.apple.y = y;
-        }
-    }
-}
-
-function draw() {
-    if (!ctx) {
-        return;
-    }
-
-    ctx.fillStyle = '#111';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    var cell = game.cellSize;
-    for (var x = 0; x < game.gridSize; x += 1) {
-        for (var y = 0; y < game.gridSize; y += 1) {
-            ctx.strokeStyle = '#222';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(x * cell, y * cell, cell, cell);
-        }
-    }
-
-    ctx.fillStyle = '#c33';
-    ctx.fillRect(game.apple.x * cell + 2, game.apple.y * cell + 2, cell - 4, cell - 4);
-
-    game.snake.forEach(function(segment, index) {
-        ctx.fillStyle = index === 0 ? '#9bff00' : '#52b700';
-        ctx.fillRect(segment.x * cell + 2, segment.y * cell + 2, cell - 4, cell - 4);
-    });
 }
 
 window.onload = init;
