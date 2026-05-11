@@ -1,0 +1,30 @@
+# Generated Tizen build output
+Build/
+Debug/
+Release/
+*.wgt
+*.rds_delta
+*.sdk_delta.info
+
+# Tizen signing and packaging artifacts
+.sign/
+.package/
+.buildResult/
+
+# Eclipse/Tizen Studio local metadata
+.settings/
+.externalToolBuilders/
+*.csproj
+Directory.Build.targets
+
+# Dependencies and test output
+node_modules/
+webUnitTest/
+coverage/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

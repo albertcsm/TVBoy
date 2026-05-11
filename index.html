@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="description" content="Tizen Snake game using remote control"/>
+    <title>Tizen Snake</title>
+    <link rel="stylesheet" type="text/css" href="css/style.css"/>
+    <script src="js/main.js"></script>
+</head>
+
+<body>
+  <header>
+    <h1>Tizen Snake</h1>
+    <p class="subtitle">Press CENTER/OK to start. Use remote arrows to move.</p>
+  </header>
+
+  <main>
+    <div id="game-container">
+      <canvas id="gameCanvas" width="600" height="600"></canvas>
+      <div id="gameInfo">
+        <div id="score">Score: 0</div>
+        <div id="message">Press CENTER/OK to start</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Use your remote to control the snake. RETURN exits.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+* {
+    font-family: Lucida Sans, Arial, Helvetica, sans-serif;
+}
+
+body {
+    margin: 20px auto;
+    background-color: #0b0b17;
+    color: #eee;
+    text-align: center;
+}
+
+header {
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 3rem;
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 1.2rem;
+    color: #bbb;
+    margin-top: 10px;
+}
+
+#game-container {
+    display: inline-block;
+    border: 6px solid #333;
+    background: #111;
+    padding: 10px;
+}
+
+#gameInfo {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+#score,
+#message {
+    min-width: 220px;
+}
+
+canvas {
+    display: block;
+    background: #111;
+}
+
+footer p {
+    margin-top: 22px;
+    color: #888;
+    font-size: 1rem;
+}
