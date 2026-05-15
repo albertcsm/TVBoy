@@ -25,22 +25,6 @@ signing_profile: ""
 # list of certs in web project (.trust-anchor)
 trust_anchor: []
 
-# list of files in web project (.html,.css etc) and resources
-files:
-  - css/style.css
-  - icon.png
-  - images/background.png
-  - images/cartage.png
-  - images/icon.png
-  - images/tizen_32.png
-  - images/title.png
-  - index.html
-  - js/background.js
-  - js/input.js
-  - js/main.js
-  - js/vendor/wasmboy.LICENSE
-  - js/vendor/wasmboy.wasm.iife.js
-
 # list of files to exclude based on the matched patterns
 excludes:
   - Build/*
