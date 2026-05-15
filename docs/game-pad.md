@@ -17,11 +17,14 @@ That behavior is not usually fixed with `config.xml` remapping. For game control
 The app polls the first connected gamepad each animation frame.
 
 ```text
-D-pad or left stick -> snake movement
-A                  -> start/restart
-Y                  -> toggle debug mode
-B, X               -> shown in debug overlay only
-L1, R1, L2, R2     -> shown in debug overlay only
+D-pad or left stick -> Game Boy D-pad
+A                  -> Game Boy A / confirm ROM
+B                  -> Game Boy B
+X                  -> save state
+Y                  -> load latest state
+L2                 -> pause/resume
+R2                 -> toggle debug mode
+Guide/Menu         -> return from player to game selection, when exposed
 ```
 
 The button indexes follow the common standard gamepad layout:
@@ -31,17 +34,18 @@ The button indexes follow the common standard gamepad layout:
 1 B
 2 X
 3 Y
-4 L1
-5 R1
 6 L2
 7 R2
+8 Select
+9 Start
 12 D-pad up
 13 D-pad down
 14 D-pad left
 15 D-pad right
+16 Guide/Menu, if exposed by the browser and device
 ```
 
-Left stick movement is read from axes `0` and `1`, with a deadzone before movement is accepted.
+Left stick movement is read from axes `0` and `1`, with a deadzone before movement is accepted. Start, Select, and Guide/Menu depend on what the TV browser exposes for the connected controller.
 
 ## Debug Overlay
 
@@ -58,7 +62,7 @@ Enable debug mode:
 
 - Browser: open the app with `?debug=1`
 - Samsung TV remote: press `0` or the blue color key
-- Xbox controller: press `Y`
+- Xbox controller: press `R2`
 
 ## Tizen Notes
 

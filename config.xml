@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://yourdomain/TizenDemo" version="1.0.0" viewmodes="maximized">
-   <name>TizenDemo</name>
+   <name>TizenGameBoy</name>
    <icon src="icon.png"></icon>
    <content src="index.html"></content>
    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"></feature>

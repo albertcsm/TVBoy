@@ -4,7 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0"
+    "clean": "node scripts/clean.js",
+    "dev": "vite --host 0.0.0.0",
+    "postinstall": "npm run prepare:vendor-assets",
+    "prepare:vendor-assets": "node scripts/prepare-vendor-assets.js"
+  },
+  "dependencies": {
+    "wasmboy": "^0.7.1"
   },
   "devDependencies": {
     "vite": "^5.4.0"

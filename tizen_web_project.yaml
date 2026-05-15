@@ -32,9 +32,10 @@ files:
   - images/tizen_32.png
   - index.html
   - js/background.js
-  - js/game.js
   - js/input.js
   - js/main.js
+  - js/vendor/wasmboy.LICENSE
+  - js/vendor/wasmboy.wasm.iife.js
 
 # list of files to exclude based on the matched patterns
 excludes:

@@ -21,6 +21,8 @@ Directory.Build.targets
 node_modules/
 webUnitTest/
 coverage/
+roms/
+js/vendor/
 
 # OS and editor files
 .DS_Store

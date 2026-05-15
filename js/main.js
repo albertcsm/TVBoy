@@ -1,75 +1,457 @@
-import { SnakeGame } from './game.js';
 import { InputController } from './input.js';
 import { BackgroundScene } from './background.js';
 
-var backgroundCanvas, backgroundScene, canvas, ctx, scoreEl, messageEl;
-var audioContext;
-var soundEnabled = false;
-var game;
-var inputController;
-var timerId = null;
+var ROM_MANIFEST_URL = 'roms/manifest.json';
+var DEFAULT_ROMS = [
+    {
+        name: 'Waveform GB',
+        path: 'roms/waveform.gb'
+    }
+];
+
+var appRootEl, backgroundCanvas, backgroundScene, canvas, statusOverlayEl, statusTextEl, romListEl;
+var pauseButton, saveButton, loadButton, exitGameButton, inputController;
+var emulator;
+var configured = false;
+var currentRom = null;
+var currentSaveStates = [];
+var availableRoms = [];
+var selectedRomIndex = 0;
+var viewMode = 'selector';
 var debugConfig = {
     enabled: false,
     maxRecentKeys: 8,
     idleClearMs: 2000,
-    storageKey: 'tizenSnake.debug'
+    storageKey: 'tizenGameBoy.debug'
 };
 var debugOverlayEl;
 var debugClearTimerId = null;
 
 function init() {
-    console.log('init() called');
-    debugConfig.enabled = resolveDebugMode();
+    appRootEl = document.getElementById('appRoot');
     backgroundCanvas = document.getElementById('backgroundCanvas');
     canvas = document.getElementById('gameCanvas');
-    ctx = canvas.getContext('2d');
-    scoreEl = document.getElementById('score');
-    messageEl = document.getElementById('message');
+    statusOverlayEl = document.getElementById('statusOverlay');
+    statusTextEl = document.getElementById('statusText');
+    romListEl = document.getElementById('romList');
+    pauseButton = document.getElementById('pauseButton');
+    saveButton = document.getElementById('saveButton');
+    loadButton = document.getElementById('loadButton');
+    exitGameButton = document.getElementById('exitGameButton');
     debugOverlayEl = document.getElementById('debugOverlay');
+    debugConfig.enabled = resolveDebugMode();
+
     backgroundScene = new BackgroundScene(backgroundCanvas);
-    game = new SnakeGame();
-
     backgroundScene.start();
-    initAudio();
 
-    document.addEventListener('visibilitychange', function() {
-        if (document.hidden) {
-            stopGame();
-        }
-    });
+    emulator = window.WasmBoy && window.WasmBoy.WasmBoy;
 
+    if (!emulator) {
+        setStatus('WasmBoy failed to load.', true);
+        return;
+    }
+
+    bindButtons();
     inputController = new InputController({
-        onDirection: setDirection,
-        onStart: startOrRestartGame,
-        onExit: exitApp,
+        onJoypadState: setJoypadState,
+        onSave: saveState,
+        onLoad: loadLatestState,
+        onPauseToggle: togglePause,
+        onNavigateRom: navigateRomList,
+        onConfirmRom: confirmSelectedRom,
+        onBack: handleBack,
         onDebugToggle: toggleDebugMode,
         onDebugKey: recordDebugKeyPress,
         onGamepadInput: recordDebugGamepadInput
     });
     inputController.start();
 
-    resetGame();
-    draw();
+    setupEmulator();
 }
 
-function initAudio() {
+function bindButtons() {
+    pauseButton.addEventListener('click', togglePause);
+    saveButton.addEventListener('click', saveState);
+    loadButton.addEventListener('click', loadLatestState);
+    exitGameButton.addEventListener('click', exitGame);
+}
+
+async function setupEmulator() {
     try {
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        soundEnabled = true;
+        setStatus('Configuring emulator...');
+        await emulator.config({
+            headless: false,
+            isAudioEnabled: true,
+            frameSkip: 0,
+            audioBatchProcessing: true,
+            timersBatchProcessing: false,
+            graphicsBatchProcessing: false,
+            tileRendering: true,
+            tileCaching: true,
+            gameboyFrameRate: 60,
+            disablePauseOnHidden: false,
+            onPlay: updatePauseButton,
+            onPause: updatePauseButton
+        }, canvas);
+        await emulator.disableDefaultJoypad();
+        configured = true;
+        await loadRoms();
     } catch (e) {
-        soundEnabled = false;
-        console.warn('AudioContext not available:', e);
+        console.error('Unable to configure WasmBoy:', e);
+        setStatus('Unable to configure emulator.', true);
     }
 }
 
-function setDirection(dir) {
-    game.setDirection(dir);
+async function loadRoms() {
+    var roms = await fetchRomManifest();
+
+    availableRoms = roms;
+    selectedRomIndex = 0;
+    renderRomList(roms);
+
+    if (roms.length === 0) {
+        setStatus('No ROMs found in roms/manifest.json.', true);
+        return;
+    }
+
+    if (roms.length === 1) {
+        romListEl.className = 'is-hidden';
+        await loadRom(roms[0]);
+        return;
+    }
+
+    showSelectorView();
+    romListEl.className = '';
+    markSelectedRom();
+    setStatus('Choose a ROM.');
 }
 
-function startOrRestartGame() {
-    if (!game.isRunning() || game.isGameOver()) {
-        resetGame();
-        startGame();
+async function fetchRomManifest() {
+    var response;
+    var manifest;
+
+    try {
+        response = await fetch(ROM_MANIFEST_URL, { cache: 'no-store' });
+        if (!response.ok) {
+            return DEFAULT_ROMS;
+        }
+        manifest = await response.json();
+        if (Array.isArray(manifest)) {
+            return normalizeRoms(manifest);
+        }
+        if (manifest && Array.isArray(manifest.roms)) {
+            return normalizeRoms(manifest.roms);
+        }
+    } catch (e) {
+        console.warn('Using default ROM list:', e);
+    }
+
+    return DEFAULT_ROMS;
+}
+
+function normalizeRoms(roms) {
+    return roms.filter(function(rom) {
+        return rom && rom.path;
+    }).map(function(rom) {
+        return {
+            name: rom.name || getFileName(rom.path),
+            path: rom.path
+        };
+    });
+}
+
+function renderRomList(roms) {
+    clearChildren(romListEl);
+
+    roms.forEach(function(rom, index) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rom-option';
+        button.textContent = rom.name;
+        button.addEventListener('click', function() {
+            selectedRomIndex = index;
+            loadRom(rom);
+        });
+        romListEl.appendChild(button);
+    });
+}
+
+async function loadRom(rom) {
+    if (!configured) {
+        return;
+    }
+
+    try {
+        setStatus('Loading ' + rom.name + '...');
+        showPlayerView();
+        statusOverlayEl.className = 'is-visible';
+        await emulator.pause();
+        await emulator.loadROM(rom.path, { fileName: getFileName(rom.path) });
+        currentRom = rom;
+        await refreshSaveStateCount();
+        await emulator.play();
+        setStatus('Playing ' + rom.name + '.');
+        statusOverlayEl.className = '';
+        markActiveRom(rom);
+        updatePauseButton();
+        focusGameScreen();
+    } catch (e) {
+        console.error('Unable to load ROM:', e);
+        setStatus('Unable to load ' + rom.name + '.', true);
+        statusOverlayEl.className = 'is-visible';
+        showSelectorView();
+    }
+}
+
+function markActiveRom(rom) {
+    var buttons = romListEl.querySelectorAll('.rom-option');
+    var i;
+
+    for (i = 0; i < buttons.length; i += 1) {
+        buttons[i].className = buttons[i].textContent === rom.name ? 'rom-option is-active' : 'rom-option';
+    }
+}
+
+function navigateRomList(direction) {
+    if (!isRomMenuActive()) {
+        return false;
+    }
+
+    if (direction === 'up' || direction === 'left') {
+        selectedRomIndex = selectedRomIndex <= 0 ? availableRoms.length - 1 : selectedRomIndex - 1;
+    } else {
+        selectedRomIndex = selectedRomIndex >= availableRoms.length - 1 ? 0 : selectedRomIndex + 1;
+    }
+
+    markSelectedRom();
+    return true;
+}
+
+function confirmSelectedRom() {
+    if (!isRomMenuActive()) {
+        return false;
+    }
+
+    loadRom(availableRoms[selectedRomIndex]);
+    return true;
+}
+
+function isRomMenuActive() {
+    return !currentRom && availableRoms.length > 0 && romListEl.className.indexOf('is-hidden') === -1;
+}
+
+function markSelectedRom() {
+    var buttons = romListEl.querySelectorAll('.rom-option');
+    var i;
+
+    for (i = 0; i < buttons.length; i += 1) {
+        buttons[i].className = i === selectedRomIndex ? 'rom-option is-selected' : 'rom-option';
+    }
+
+    if (buttons[selectedRomIndex]) {
+        buttons[selectedRomIndex].focus();
+        buttons[selectedRomIndex].scrollIntoView(false);
+    }
+}
+
+function setJoypadState(state) {
+    if (!configured || !emulator || viewMode !== 'player' || !currentRom) {
+        return;
+    }
+
+    emulator.setJoypadState(state);
+}
+
+async function saveState() {
+    if (!canUseRunningRom()) {
+        return;
+    }
+
+    try {
+        setStatus('Saving state...');
+        await emulator.saveState();
+        await emulator.play();
+        await refreshSaveStateCount();
+        setStatus('Saved state for ' + currentRom.name + '.');
+        updatePauseButton();
+    } catch (e) {
+        console.error('Unable to save state:', e);
+        setStatus('Save failed.', true);
+    }
+}
+
+async function loadLatestState() {
+    var saveState;
+
+    if (!canUseRunningRom()) {
+        return;
+    }
+
+    try {
+        await refreshSaveStateCount();
+        saveState = currentSaveStates[0];
+
+        if (!saveState) {
+            setStatus('No save state for ' + currentRom.name + '.');
+            return;
+        }
+
+        setStatus('Loading latest state...');
+        await emulator.loadState(saveState);
+        await emulator.play();
+        setStatus('Loaded state from ' + formatDate(saveState.date) + '.');
+        updatePauseButton();
+    } catch (e) {
+        console.error('Unable to load state:', e);
+        setStatus('Load failed.', true);
+    }
+}
+
+async function refreshSaveStateCount() {
+    currentSaveStates = await emulator.getSaveStates();
+    currentSaveStates.sort(function(a, b) {
+        return (b.date || 0) - (a.date || 0);
+    });
+    loadButton.disabled = currentSaveStates.length === 0;
+}
+
+async function togglePause() {
+    if (!canUseRunningRom()) {
+        return;
+    }
+
+    try {
+        if (emulator.isPlaying()) {
+            await emulator.pause();
+            setStatus('Paused ' + currentRom.name + '.');
+            statusOverlayEl.textContent = 'Paused';
+            statusOverlayEl.className = 'is-visible';
+        } else {
+            await emulator.play();
+            setStatus('Playing ' + currentRom.name + '.');
+            statusOverlayEl.className = '';
+            focusGameScreen();
+        }
+        updatePauseButton();
+    } catch (e) {
+        console.error('Unable to toggle pause:', e);
+        setStatus('Pause toggle failed.', true);
+    }
+}
+
+async function exitGame() {
+    if (viewMode !== 'player') {
+        return false;
+    }
+
+    try {
+        await emulator.pause();
+        clearJoypadState();
+    } catch (e) {
+        console.warn('Unable to pause before returning to selector:', e);
+    }
+
+    currentRom = null;
+    currentSaveStates = [];
+    showSelectorView();
+    romListEl.className = '';
+    statusOverlayEl.className = 'is-visible';
+    setStatus('Choose a ROM.');
+    markSelectedRom();
+    return true;
+}
+
+function handleBack() {
+    if (viewMode === 'player') {
+        exitGame();
+        return true;
+    }
+
+    if (window.tizen && window.tizen.application) {
+        exitApp();
+        return true;
+    }
+
+    return false;
+}
+
+function showSelectorView() {
+    viewMode = 'selector';
+    appRootEl.setAttribute('data-view', 'selector');
+}
+
+function showPlayerView() {
+    viewMode = 'player';
+    appRootEl.setAttribute('data-view', 'player');
+}
+
+function focusGameScreen() {
+    window.requestAnimationFrame(function() {
+        canvas.focus();
+    });
+
+    window.setTimeout(function() {
+        canvas.focus();
+    }, 80);
+}
+
+function clearJoypadState() {
+    if (!emulator) {
+        return;
+    }
+
+    emulator.setJoypadState({
+        UP: false,
+        RIGHT: false,
+        DOWN: false,
+        LEFT: false,
+        A: false,
+        B: false,
+        SELECT: false,
+        START: false
+    });
+}
+
+function updatePauseButton() {
+    if (!pauseButton || !emulator) {
+        return;
+    }
+
+    pauseButton.textContent = emulator.isPlaying() ? 'Pause' : 'Resume';
+}
+
+function canUseRunningRom() {
+    if (!configured || !currentRom || !emulator.isReady()) {
+        setStatus('Load a ROM first.');
+        return false;
+    }
+
+    return true;
+}
+
+function setStatus(message, isError) {
+    statusTextEl.textContent = message;
+    statusTextEl.className = isError ? 'is-error' : '';
+    statusOverlayEl.textContent = message;
+}
+
+function getFileName(path) {
+    var parts = path.split('/');
+
+    return parts[parts.length - 1] || path;
+}
+
+function formatDate(timestamp) {
+    if (!timestamp) {
+        return 'unknown time';
+    }
+
+    return new Date(timestamp).toLocaleString();
+}
+
+function clearChildren(el) {
+    while (el.firstChild) {
+        el.removeChild(el.firstChild);
     }
 }
 
@@ -77,62 +459,6 @@ function exitApp() {
     if (window.tizen && window.tizen.application) {
         window.tizen.application.getCurrentApplication().exit();
     }
-}
-
-function resetGame() {
-    game.reset();
-    messageEl && (messageEl.textContent = 'Press CENTER/OK to start');
-    updateScore();
-}
-
-function startGame() {
-    if (timerId) {
-        clearInterval(timerId);
-    }
-
-    game.start();
-    messageEl.textContent = 'Game started. Use remote arrows to move.';
-    playStartSound();
-    timerId = setInterval(gameLoop, game.getSpeed());
-}
-
-function stopGame() {
-    game.stop();
-    if (timerId) {
-        clearInterval(timerId);
-        timerId = null;
-    }
-}
-
-function gameLoop() {
-    var result;
-
-    if (!game.isRunning()) {
-        return;
-    }
-
-    result = game.update();
-
-    if (result.ateApple) {
-        updateScore();
-        playEatSound();
-    }
-
-    if (result.gameOver) {
-        stopGame();
-        messageEl.textContent = 'Game over! Press CENTER/OK to restart.';
-        playGameOverSound();
-    }
-
-    draw();
-}
-
-function updateScore() {
-    scoreEl && (scoreEl.textContent = 'Score: ' + game.getScore());
-}
-
-function draw() {
-    game.draw(ctx, canvas);
 }
 
 function resolveDebugMode() {
@@ -252,60 +578,30 @@ function clearDebugKeyPresses() {
 
 function getDebugKeyLabel(e) {
     var names = {
+        8: 'BACKSPACE',
         13: 'CENTER/OK',
+        16: 'SHIFT',
+        32: 'SPACE',
         37: 'LEFT',
         38: 'UP',
         39: 'RIGHT',
         40: 'DOWN',
         48: '0',
+        76: 'L',
+        80: 'P',
+        83: 'S',
+        88: 'X',
+        90: 'Z',
         96: 'NUMPAD 0',
+        404: 'GREEN',
+        405: 'YELLOW',
         406: 'BLUE',
-        10009: 'RETURN'
+        10009: 'RETURN',
+        10252: 'PLAY/PAUSE'
     };
     var name = names[e.keyCode] || e.key || 'KEY';
 
     return name + ' ' + e.keyCode;
-}
-
-function playSound(frequency, duration, type) {
-    if (!soundEnabled || !audioContext) {
-        return;
-    }
-    if (audioContext.state === 'suspended') {
-        audioContext.resume();
-    }
-    var oscillator = audioContext.createOscillator();
-    var gainNode = audioContext.createGain();
-    oscillator.type = type || 'square';
-    oscillator.frequency.value = frequency;
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    gainNode.gain.setValueAtTime(0.0025, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.02, audioContext.currentTime + 0.01);
-    oscillator.start();
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration / 1000);
-    oscillator.stop(audioContext.currentTime + duration / 1000 + 0.02);
-}
-
-function playStartSound() {
-    playSound(440, 120, 'triangle');
-    setTimeout(function() {
-        playSound(660, 80, 'triangle');
-    }, 120);
-}
-
-function playEatSound() {
-    playSound(880, 80, 'sine');
-    setTimeout(function() {
-        playSound(1320, 60, 'sine');
-    }, 80);
-}
-
-function playGameOverSound() {
-    playSound(220, 200, 'sawtooth');
-    setTimeout(function() {
-        playSound(140, 240, 'sawtooth');
-    }, 200);
 }
 
 window.onload = init;

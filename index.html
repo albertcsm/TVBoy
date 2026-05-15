@@ -3,33 +3,44 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <meta name="description" content="Tizen Snake game using remote control"/>
-    <title>Tizen Snake</title>
+    <meta name="description" content="Game Boy emulator for Samsung TV Tizen"/>
+    <title>Tizen Game Boy</title>
     <link rel="stylesheet" type="text/css" href="css/style.css"/>
+    <script src="js/vendor/wasmboy.wasm.iife.js"></script>
     <script type="module" src="/js/main.js"></script>
 </head>
 
 <body>
-  <canvas id="backgroundCanvas" aria-hidden="true"></canvas>
+  <main id="appRoot" data-view="selector">
+    <section id="selectorView" class="view" aria-label="Game selection">
+      <canvas id="backgroundCanvas" aria-hidden="true"></canvas>
 
-  <header>
-    <h1>Tizen Snake</h1>
-    <p class="subtitle">Press CENTER/OK to start. Use remote arrows to move.</p>
-  </header>
+      <header>
+        <h1>Tizen Game Boy</h1>
+        <p class="subtitle">Choose a ROM with the remote or controller.</p>
+      </header>
 
-  <main>
-    <div id="game-container">
-      <canvas id="gameCanvas" width="600" height="600"></canvas>
-      <div id="gameInfo">
-        <div id="score">Score: 0</div>
-        <div id="message">Press CENTER/OK to start</div>
+      <div id="selectorPanel" class="panel">
+        <h2>Games</h2>
+        <div id="romList" role="listbox" aria-label="ROM list"></div>
+        <div id="statusText">Preparing emulator</div>
       </div>
-    </div>
-  </main>
+    </section>
 
-  <footer>
-    <p>Use your remote to control the snake. RETURN exits.</p>
-  </footer>
+    <section id="playerView" class="view" aria-label="Game player">
+      <div id="screen-frame">
+        <canvas id="gameCanvas" width="160" height="144" tabindex="0" aria-label="Game screen"></canvas>
+        <div id="statusOverlay">Loading emulator...</div>
+      </div>
+
+      <div id="playerHud" aria-label="Player actions">
+        <button id="pauseButton" type="button">Pause</button>
+        <button id="saveButton" type="button">Save</button>
+        <button id="loadButton" type="button">Load</button>
+        <button id="exitGameButton" type="button">Games</button>
+      </div>
+    </section>
+  </main>
 
   <div id="debugOverlay" class="debug-overlay" aria-hidden="true"></div>
 </body>
