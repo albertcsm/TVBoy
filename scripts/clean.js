@@ -7,6 +7,7 @@ const vendorDir = path.join(rootDir, 'js', 'vendor');
 const nodeModulesDir = path.join(rootDir, 'node_modules');
 const generatedVendorFiles = [
     path.join(vendorDir, 'wasmboy.wasm.iife.js'),
+    path.join(vendorDir, 'wasmboy.wasm.esm.js'),
     path.join(vendorDir, 'wasmboy.LICENSE')
 ];
 

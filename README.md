@@ -68,15 +68,17 @@ WasmBoy also persists cartridge RAM through IndexedDB/localStorage when the ROM 
 ├── index.html                       # Main page
 ├── js/background.js                 # Canvas background scene
 ├── js/input.js                      # Keyboard, Tizen remote, and gamepad input
-├── js/main.js                       # Emulator wiring, ROM UI, saves, debug overlay
-├── js/vendor/wasmboy.wasm.iife.js   # WasmBoy browser bundle used by TV package
+├── js/main.js                       # App coordinator, input routing, debug overlay
+├── js/player-scene.js               # Playing scene, emulator canvas, HUD, saves
+├── js/selector-scene.js             # Game selection scene and ROM metadata UI
+├── js/vendor/wasmboy.wasm.esm.js    # Generated WasmBoy ESM bundle used by TV package
 ├── roms/                            # Local ROMs, ignored by Git
 └── tizen_web_project.yaml           # Tizen build project configuration
 ```
 
 ## Run Locally
 
-Install dependencies. The `postinstall` hook runs `prepare:vendor-assets`, which copies the WasmBoy browser bundle and license from `node_modules/wasmboy` into `js/vendor/`. That generated path is used by local preview and by the non-Vite Tizen package.
+Install dependencies. The `postinstall` hook runs `prepare:vendor-assets`, which copies the WasmBoy WASM ESM bundle and license from `node_modules/wasmboy` into `js/vendor/`. `js/main.js` imports that generated ESM file directly, so the same module path is used by local preview and by the non-Vite Tizen package.
 
 ```sh
 npm install
@@ -102,7 +104,7 @@ npm run dev
 
 Then open the local URL shown by Vite, usually `http://localhost:5173/`.
 
-Vite is used only for local browser development and hot reload. The TV package is built by the Tizen SDK from the project files listed in `tizen_web_project.yaml`. Run `npm install` or `npm run prepare:vendor-assets` before packaging so the generated `js/vendor/` files exist.
+Vite is used only for local browser development and hot reload. The TV package is built by the Tizen SDK from the project files listed in `tizen_web_project.yaml`. Run `npm install` or `npm run prepare:vendor-assets` before packaging so `js/vendor/wasmboy.wasm.esm.js` and `js/vendor/wasmboy.LICENSE` exist.
 
 ## Build and Package
 

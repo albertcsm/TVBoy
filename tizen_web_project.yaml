@@ -27,24 +27,33 @@ trust_anchor: []
 
 # list of files to exclude based on the matched patterns
 excludes:
+  - \.DS_Store
   - Build/*
   - Debug/*
-  - Directory.Build.targets
-  - \.Build/.*
-  - \.buildResult/.*
-  - \.csproj
-  - \.externalToolBuilders/.*
-  - \.gn
-  - \.obj/.*
-  - \.package/.*
+  - AGENTS\.md
+  - README\.md
+  - \.codex
+  - \.codex/.*
+  - \.git
+  - \.git/.*
+  - \.gitignore
+  - \.vscode
+  - \.vscode/.*
   - \.project
-  - \.rds_delta
-  - \.sdk_delta.info
-  - \.settings/.*
-  - \.sign/.*
-  - \.tizen-ui-builder-tool.xml
   - \.tproject
   - \.wgt
+  - .*/\.DS_Store
+  - docs
+  - docs/.*
+  - images/design\.png
+  - node_modules
+  - node_modules/.*
+  - package-lock\.json
+  - package\.json
+  - scripts
+  - scripts/.*
+  - tizen_web_project\.yaml
+  - vite\.config\.js
   - webUnitTest/*
 
 # project dependencies
