@@ -13,18 +13,48 @@
 <body>
   <main id="appRoot" data-view="selector">
     <section id="selectorView" class="view" aria-label="Game selection">
-      <canvas id="backgroundCanvas" aria-hidden="true"></canvas>
-
-      <header>
-        <h1>Tizen Game Boy</h1>
-        <p class="subtitle">Choose a ROM with the remote or controller.</p>
+      <header class="library-header">
+        <img class="brand-lockup" src="images/title.png" alt="Game Library. Classic games. Timeless fun.">
+        <div class="header-actions" aria-hidden="true">
+          <span class="action-icon settings-icon"></span>
+        </div>
       </header>
 
-      <div id="selectorPanel" class="panel">
-        <h2>Games</h2>
-        <div id="romList" role="listbox" aria-label="ROM list"></div>
-        <div id="statusText">Preparing emulator</div>
+      <div class="library-summary" aria-label="Library summary">
+        <span id="gameCountText" class="game-count">0 Games</span>
       </div>
+
+      <div id="selectorPanel" class="library-shell">
+        <div id="romList" role="listbox" aria-label="ROM list"></div>
+
+        <section id="gameDetails" class="detail-panel" aria-label="Selected game details">
+          <div id="detailArt" class="detail-art" aria-hidden="true">
+            <span id="detailInitials"></span>
+          </div>
+          <div class="detail-copy">
+            <h2 id="detailTitle">Preparing Library</h2>
+            <div id="detailTags" class="tag-row"></div>
+          </div>
+          <div class="detail-stats" aria-label="Selected game metadata">
+            <div class="stat-item">
+              <span class="stat-label">Released</span>
+              <strong id="detailReleased">--</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Genre</span>
+              <strong id="detailGenre">Classic</strong>
+            </div>
+          </div>
+          <button id="playSelectedButton" class="play-button" type="button">Play</button>
+        </section>
+      </div>
+
+      <footer class="control-hints" aria-label="Controls">
+        <span><b>D-Pad</b> Navigate</span>
+        <span><b>A</b> Select</span>
+        <span><b>B</b> Back</span>
+        <span><b>Start</b> Pause</span>
+      </footer>
     </section>
 
     <section id="playerView" class="view" aria-label="Game player">

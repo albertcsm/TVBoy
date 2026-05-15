@@ -1,15 +1,10 @@
 import { InputController } from './input.js';
-import { BackgroundScene } from './background.js';
 
 var ROM_MANIFEST_URL = 'roms/manifest.json';
-var DEFAULT_ROMS = [
-    {
-        name: 'Waveform GB',
-        path: 'roms/waveform.gb'
-    }
-];
 
-var appRootEl, backgroundCanvas, backgroundScene, canvas, statusOverlayEl, statusTextEl, romListEl;
+var appRootEl, canvas, statusOverlayEl, romListEl, gameCountTextEl;
+var detailArtEl, detailInitialsEl, detailTitleEl, detailTagsEl;
+var detailReleasedEl, detailGenreEl, playSelectedButton;
 var pauseButton, saveButton, loadButton, exitGameButton, inputController;
 var emulator;
 var configured = false;
@@ -29,20 +24,23 @@ var debugClearTimerId = null;
 
 function init() {
     appRootEl = document.getElementById('appRoot');
-    backgroundCanvas = document.getElementById('backgroundCanvas');
     canvas = document.getElementById('gameCanvas');
     statusOverlayEl = document.getElementById('statusOverlay');
-    statusTextEl = document.getElementById('statusText');
     romListEl = document.getElementById('romList');
+    gameCountTextEl = document.getElementById('gameCountText');
+    detailArtEl = document.getElementById('detailArt');
+    detailInitialsEl = document.getElementById('detailInitials');
+    detailTitleEl = document.getElementById('detailTitle');
+    detailTagsEl = document.getElementById('detailTags');
+    detailReleasedEl = document.getElementById('detailReleased');
+    detailGenreEl = document.getElementById('detailGenre');
+    playSelectedButton = document.getElementById('playSelectedButton');
     pauseButton = document.getElementById('pauseButton');
     saveButton = document.getElementById('saveButton');
     loadButton = document.getElementById('loadButton');
     exitGameButton = document.getElementById('exitGameButton');
     debugOverlayEl = document.getElementById('debugOverlay');
     debugConfig.enabled = resolveDebugMode();
-
-    backgroundScene = new BackgroundScene(backgroundCanvas);
-    backgroundScene.start();
 
     emulator = window.WasmBoy && window.WasmBoy.WasmBoy;
 
@@ -70,6 +68,7 @@ function init() {
 }
 
 function bindButtons() {
+    playSelectedButton.addEventListener('click', confirmSelectedRom);
     pauseButton.addEventListener('click', togglePause);
     saveButton.addEventListener('click', saveState);
     loadButton.addEventListener('click', loadLatestState);
@@ -115,15 +114,15 @@ async function loadRoms() {
     }
 
     if (roms.length === 1) {
-        romListEl.className = 'is-hidden';
+        romListEl.className = 'game-rail is-hidden';
         await loadRom(roms[0]);
         return;
     }
 
     showSelectorView();
-    romListEl.className = '';
+    romListEl.className = 'game-rail';
     markSelectedRom();
-    setStatus('Choose a ROM.');
+    clearStatus();
 }
 
 async function fetchRomManifest() {
@@ -133,7 +132,8 @@ async function fetchRomManifest() {
     try {
         response = await fetch(ROM_MANIFEST_URL, { cache: 'no-store' });
         if (!response.ok) {
-            return DEFAULT_ROMS;
+            console.warn('Unable to load ROM manifest:', response.status, response.statusText);
+            return [];
         }
         manifest = await response.json();
         if (Array.isArray(manifest)) {
@@ -143,37 +143,75 @@ async function fetchRomManifest() {
             return normalizeRoms(manifest.roms);
         }
     } catch (e) {
-        console.warn('Using default ROM list:', e);
+        console.warn('Unable to load ROM manifest:', e);
     }
 
-    return DEFAULT_ROMS;
+    return [];
 }
 
 function normalizeRoms(roms) {
     return roms.filter(function(rom) {
         return rom && rom.path;
     }).map(function(rom) {
-        return {
+        var normalized = {
             name: rom.name || getFileName(rom.path),
-            path: rom.path
+            path: rom.path,
+            cover: rom.cover,
+            released: rom.released || '',
+            genre: rom.genre || '',
+            tags: Array.isArray(rom.tags) ? rom.tags : [],
+            theme: getThemeForName(rom.name || getFileName(rom.path)),
+            initials: rom.initials || getInitials(rom.name || getFileName(rom.path))
         };
+        return normalized;
     });
 }
 
 function renderRomList(roms) {
     clearChildren(romListEl);
+    romListEl.className = 'game-rail';
 
     roms.forEach(function(rom, index) {
         var button = document.createElement('button');
+        var cover = document.createElement('span');
+        var title = document.createElement('span');
+
         button.type = 'button';
-        button.className = 'rom-option';
-        button.textContent = rom.name;
+        button.className = getRomCardClass(rom, '');
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-label', rom.name);
+
+        cover.className = 'card-cover';
+        if (rom.cover) {
+            var img = document.createElement('img');
+            img.className = 'card-art';
+            img.src = rom.cover;
+            img.alt = rom.name + ' cover art';
+            cover.appendChild(img);
+        } else {
+            var initials = document.createElement('span');
+            initials.className = 'card-initials';
+            initials.textContent = rom.initials;
+            cover.appendChild(initials);
+        }
+
+        title.className = 'card-title';
+        title.textContent = rom.name;
+
+        button.appendChild(cover);
+        button.appendChild(title);
         button.addEventListener('click', function() {
             selectedRomIndex = index;
             loadRom(rom);
         });
         romListEl.appendChild(button);
     });
+
+    if (gameCountTextEl) {
+        gameCountTextEl.textContent = roms.length + (roms.length === 1 ? ' Game' : ' Games');
+    }
+
+    updateSelectedRomDetails();
 }
 
 async function loadRom(rom) {
@@ -208,7 +246,7 @@ function markActiveRom(rom) {
     var i;
 
     for (i = 0; i < buttons.length; i += 1) {
-        buttons[i].className = buttons[i].textContent === rom.name ? 'rom-option is-active' : 'rom-option';
+        buttons[i].className = getRomCardClass(availableRoms[i], buttons[i].getAttribute('aria-label') === rom.name ? 'is-active' : '');
     }
 }
 
@@ -245,12 +283,22 @@ function markSelectedRom() {
     var i;
 
     for (i = 0; i < buttons.length; i += 1) {
-        buttons[i].className = i === selectedRomIndex ? 'rom-option is-selected' : 'rom-option';
+        buttons[i].className = getRomCardClass(availableRoms[i], i === selectedRomIndex ? 'is-selected' : '');
+        buttons[i].setAttribute('aria-selected', i === selectedRomIndex ? 'true' : 'false');
     }
+
+    updateSelectedRomDetails();
 
     if (buttons[selectedRomIndex]) {
         buttons[selectedRomIndex].focus();
-        buttons[selectedRomIndex].scrollIntoView(false);
+        try {
+            buttons[selectedRomIndex].scrollIntoView({
+                block: 'nearest',
+                inline: 'center'
+            });
+        } catch (e) {
+            buttons[selectedRomIndex].scrollIntoView(false);
+        }
     }
 }
 
@@ -354,9 +402,9 @@ async function exitGame() {
     currentRom = null;
     currentSaveStates = [];
     showSelectorView();
-    romListEl.className = '';
+    romListEl.className = 'game-rail';
     statusOverlayEl.className = 'is-visible';
-    setStatus('Choose a ROM.');
+    clearStatus();
     markSelectedRom();
     return true;
 }
@@ -430,9 +478,11 @@ function canUseRunningRom() {
 }
 
 function setStatus(message, isError) {
-    statusTextEl.textContent = message;
-    statusTextEl.className = isError ? 'is-error' : '';
     statusOverlayEl.textContent = message;
+}
+
+function clearStatus() {
+    setStatus('');
 }
 
 function getFileName(path) {
@@ -453,6 +503,67 @@ function clearChildren(el) {
     while (el.firstChild) {
         el.removeChild(el.firstChild);
     }
+}
+
+function getRomCardClass(rom, stateClass) {
+    var className = 'rom-option game-card theme-' + rom.theme;
+
+    if (stateClass) {
+        className += ' ' + stateClass;
+    }
+
+    return className;
+}
+
+function updateSelectedRomDetails() {
+    var rom = availableRoms[selectedRomIndex];
+    var i;
+    var tag;
+
+    if (!rom || !detailTitleEl) {
+        return;
+    }
+
+    detailTitleEl.textContent = rom.name;
+    detailReleasedEl.textContent = rom.released || '--';
+    detailGenreEl.textContent = rom.genre || '--';
+    detailInitialsEl.textContent = rom.initials;
+    detailArtEl.className = 'detail-art theme-' + rom.theme;
+    clearChildren(detailTagsEl);
+
+    for (i = 0; i < rom.tags.length; i += 1) {
+        tag = document.createElement('span');
+        tag.className = 'tag-chip';
+        tag.textContent = rom.tags[i];
+        detailTagsEl.appendChild(tag);
+    }
+}
+
+function getThemeForName(name) {
+    var themes = ['forest', 'cosmic', 'gold', 'neon', 'aqua', 'ember'];
+    var hash = 0;
+    var i;
+
+    for (i = 0; i < name.length; i += 1) {
+        hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+    }
+
+    return themes[Math.abs(hash) % themes.length];
+}
+
+function getInitials(name) {
+    var cleaned = name.replace(/[^A-Za-z0-9 ]/g, ' ');
+    var parts = cleaned.split(/\s+/);
+    var initials = '';
+    var i;
+
+    for (i = 0; i < parts.length && initials.length < 3; i += 1) {
+        if (parts[i]) {
+            initials += parts[i].charAt(0).toUpperCase();
+        }
+    }
+
+    return initials || 'GB';
 }
 
 function exitApp() {

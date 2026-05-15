@@ -29,7 +29,11 @@ trust_anchor: []
 files:
   - css/style.css
   - icon.png
+  - images/background.png
+  - images/cartage.png
+  - images/icon.png
   - images/tizen_32.png
+  - images/title.png
   - index.html
   - js/background.js
   - js/input.js
