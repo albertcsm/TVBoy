@@ -1,4 +1,4 @@
-import { GamepadButton, InputControl, KeyboardKey, RemoteButton } from './input.js';
+import { InputAction } from './input/input-manager.js';
 
 export class PlayerScene {
     constructor(options) {
@@ -17,10 +17,6 @@ export class PlayerScene {
         this.currentRom = null;
         this.currentSaveStates = [];
         this.active = false;
-        this.joypadState = {
-            UP: false, RIGHT: false, DOWN: false, LEFT: false,
-            A: false, B: false, SELECT: false, START: false
-        };
     }
 
     init() {
@@ -37,99 +33,61 @@ export class PlayerScene {
         this.exitGameButton.addEventListener('click', this.exitGame.bind(this));
     }
 
-    bindInput(inputController) {
-        inputController.on('controlpress', this.handleControlPress.bind(this));
-        inputController.on('controlrelease', this.handleControlRelease.bind(this));
-        inputController.on('inputpress', this.handleInputPress.bind(this));
+    bindInput(inputManager) {
+        inputManager.on('statechange', this.handleInputStateChange.bind(this));
+        inputManager.on('actionpress', this.handleActionPress.bind(this));
     }
 
     setActive(active) {
         this.active = active;
     }
 
-    handleControlPress(e) {
+    handleInputStateChange(e) {
         if (!this.active) {
             return;
         }
 
-        this.applyControlToJoypad(e, true);
+        this.setJoypadState(this.createJoypadState(e.state));
     }
 
-    handleControlRelease(e) {
-        if (!this.active) {
-            return;
-        }
+    createJoypadState(state) {
+        state = state || {};
 
-        this.applyControlToJoypad(e, false);
-    }
-
-    applyControlToJoypad(e, pressed) {
-        if (e.keyboardKey === KeyboardKey.ENTER) {
-            this.joypadState.START = pressed;
-            this.setJoypadState(this.joypadState);
-            return;
-        }
-
-        var controlToJoypad = {
-            [InputControl.UP]: 'UP',
-            [InputControl.RIGHT]: 'RIGHT',
-            [InputControl.DOWN]: 'DOWN',
-            [InputControl.LEFT]: 'LEFT',
-            [InputControl.PRIMARY]: 'A',
-            [InputControl.SECONDARY]: 'B',
-            [InputControl.START]: 'START'
+        return {
+            UP: !!state[InputAction.UP],
+            RIGHT: !!state[InputAction.RIGHT],
+            DOWN: !!state[InputAction.DOWN],
+            LEFT: !!state[InputAction.LEFT],
+            A: !!state[InputAction.PRIMARY],
+            B: !!state[InputAction.SECONDARY],
+            SELECT: false,
+            START: !!state[InputAction.START]
         };
-        var key = controlToJoypad[e.control];
-
-        if (!key) {
-            return;
-        }
-
-        this.joypadState[key] = pressed;
-        this.setJoypadState(this.joypadState);
     }
 
-    handleInputPress(e) {
+    handleActionPress(e) {
         if (!this.active) {
             return;
         }
 
-        if (e.control === InputControl.BACK) {
+        if (e.action === InputAction.BACK) {
             this.exitGame();
             return;
         }
 
-        if (this.isSaveInput(e)) {
+        if (e.action === InputAction.SAVE_STATE) {
             this.saveState();
             return;
         }
 
-        if (this.isLoadInput(e)) {
+        if (e.action === InputAction.LOAD_STATE) {
             this.loadLatestState();
             return;
         }
 
-        if (this.isPauseInput(e)) {
+        if (e.action === InputAction.PAUSE) {
             this.togglePause();
         }
-    }
-
-    isSaveInput(e) {
-        return e.keyboardKey === KeyboardKey.KEY_S ||
-            e.remoteButton === RemoteButton.GREEN ||
-            e.gamepadButton === GamepadButton.X;
-    }
-
-    isLoadInput(e) {
-        return e.keyboardKey === KeyboardKey.KEY_L ||
-            e.remoteButton === RemoteButton.YELLOW ||
-            e.gamepadButton === GamepadButton.Y;
-    }
-
-    isPauseInput(e) {
-        return e.keyboardKey === KeyboardKey.KEY_P ||
-            e.remoteButton === RemoteButton.PLAY_PAUSE ||
-            e.gamepadButton === GamepadButton.LEFT_TRIGGER;
     }
 
     async configure() {
@@ -332,14 +290,7 @@ export class PlayerScene {
             return;
         }
 
-        var key;
-        for (key in this.joypadState) {
-            if (Object.prototype.hasOwnProperty.call(this.joypadState, key)) {
-                this.joypadState[key] = false;
-            }
-        }
-
-        this.emulator.setJoypadState(this.joypadState);
+        this.emulator.setJoypadState(this.createJoypadState());
     }
 
     updatePauseButton() {

@@ -1,11 +1,11 @@
-import { GamepadButton, InputController, KeyboardKey, RemoteButton } from './input.js';
+import { InputAction, InputManager } from './input/input-manager.js';
 import { PlayerScene } from './player-scene.js';
 import { SelectorScene } from './selector-scene.js';
 import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
 
 var ROM_MANIFEST_URL = 'roms/manifest.json';
 
-var appRootEl, inputController, selectorScene, playerScene;
+var appRootEl, inputManager, selectorScene, playerScene;
 var debugConfig = {
     enabled: false,
     maxRecentKeys: 8,
@@ -42,13 +42,13 @@ function init() {
         return;
     }
 
-    inputController = new InputController({
+    inputManager = new InputManager({
         swapButtonsForXbox: true
     });
-    selectorScene.bindInput(inputController);
-    playerScene.bindInput(inputController);
-    bindGlobalInput(inputController);
-    inputController.start();
+    selectorScene.bindInput(inputManager);
+    playerScene.bindInput(inputManager);
+    bindGlobalInput(inputManager);
+    inputManager.start();
 
     setupEmulator();
 }
@@ -206,34 +206,25 @@ function toggleDebugMode() {
     }
 }
 
-function bindGlobalInput(inputController) {
-    inputController.on('rawinput', handleGlobalInput);
-    inputController.on('inputpress', handleGlobalInputPress);
+function bindGlobalInput(inputManager) {
+    inputManager.on('actionpress', handleGlobalActionPress);
 }
 
-function handleGlobalInput(e) {
-    recordDebugInput(e);
-}
-
-function handleGlobalInputPress(e) {
-    if (isDebugInput(e) && isTizenRuntime()) {
+function handleGlobalActionPress(e) {
+    if (e.action === InputAction.DEBUG && isTizenRuntime()) {
         toggleDebugMode();
+        return;
     }
+
+    recordDebugAction(e);
 }
 
-function isDebugInput(e) {
-    return e.keyboardKey === KeyboardKey.DIGIT_0 ||
-        e.keyboardKey === KeyboardKey.NUMPAD_0 ||
-        e.remoteButton === RemoteButton.BLUE ||
-        e.gamepadButton === GamepadButton.RIGHT_TRIGGER;
-}
-
-function recordDebugInput(e) {
+function recordDebugAction(e) {
     if (!debugConfig.enabled || !debugOverlayEl) {
         return;
     }
 
-    addDebugChip(getDebugInputLabel(e));
+    addDebugChip(getDebugActionLabel(e));
     scheduleDebugClear();
 }
 
@@ -274,20 +265,8 @@ function clearDebugKeyPresses() {
     debugClearTimerId = null;
 }
 
-function getDebugInputLabel(e) {
-    if (e.source === 'gamepad') {
-        return 'PAD ' + e.gamepadButtonLabel;
-    }
-
-    if (e.remoteButton) {
-        return 'REMOTE ' + formatEnumLabel(e.remoteButton);
-    }
-
-    if (e.keyboardKey) {
-        return formatEnumLabel(e.keyboardKey);
-    }
-
-    return e.key || 'KEY';
+function getDebugActionLabel(e) {
+    return formatEnumLabel(e.action);
 }
 
 function formatEnumLabel(value) {

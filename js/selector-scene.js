@@ -1,4 +1,4 @@
-import { InputControl } from './input.js';
+import { InputAction } from './input/input-manager.js';
 
 export class SelectorScene {
     constructor(options) {
@@ -38,30 +38,30 @@ export class SelectorScene {
         this.playSelectedButton.addEventListener('click', this.confirmSelectedRom.bind(this));
     }
 
-    bindInput(inputController) {
-        inputController.on('controlpress', this.handleInputPress.bind(this));
+    bindInput(inputManager) {
+        inputManager.on('actionpress', this.handleActionPress.bind(this));
     }
 
     setActive(active) {
         this.active = active;
     }
 
-    handleInputPress(e) {
+    handleActionPress(e) {
         if (!this.active) {
             return;
         }
 
-        if (e.control === InputControl.UP || e.control === InputControl.DOWN || e.control === InputControl.LEFT || e.control === InputControl.RIGHT) {
-            this.navigate(e.control);
+        if (e.action === InputAction.UP || e.action === InputAction.DOWN || e.action === InputAction.LEFT || e.action === InputAction.RIGHT) {
+            this.navigate(e.action);
             return;
         }
 
-        if (e.control === InputControl.PRIMARY || e.control === InputControl.SECONDARY) {
+        if (e.action === InputAction.PRIMARY || e.action === InputAction.SECONDARY || e.action === InputAction.START) {
             this.confirmSelectedRom();
             return;
         }
 
-        if (e.control === InputControl.BACK && this.onBack) {
+        if (e.action === InputAction.BACK && this.onBack) {
             this.onBack();
         }
     }
