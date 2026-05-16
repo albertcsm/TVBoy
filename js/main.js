@@ -1,4 +1,4 @@
-import { InputController } from './input.js';
+import { GamepadButton, InputController, KeyboardKey, RemoteButton } from './input.js';
 import { PlayerScene } from './player-scene.js';
 import { SelectorScene } from './selector-scene.js';
 import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
@@ -6,7 +6,6 @@ import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
 var ROM_MANIFEST_URL = 'roms/manifest.json';
 
 var appRootEl, inputController, selectorScene, playerScene;
-var viewMode = 'selector';
 var debugConfig = {
     enabled: false,
     maxRecentKeys: 8,
@@ -32,9 +31,11 @@ function init() {
 
     selectorScene = new SelectorScene({
         romManifestUrl: ROM_MANIFEST_URL,
-        onSelectRom: loadRom
+        onSelectRom: loadRom,
+        onBack: handleSelectorBack
     });
     selectorScene.init();
+    showSelectorView();
 
     if (!WasmBoy) {
         playerScene.setStatus('WasmBoy failed to load.', true);
@@ -42,17 +43,11 @@ function init() {
     }
 
     inputController = new InputController({
-        onJoypadState: setJoypadState,
-        onSave: saveState,
-        onLoad: loadLatestState,
-        onPauseToggle: togglePause,
-        onNavigateRom: navigateRomList,
-        onConfirmRom: confirmSelectedRom,
-        onBack: handleBack,
-        onDebugToggle: toggleDebugMode,
-        onDebugKey: recordDebugKeyPress,
-        onGamepadInput: recordDebugGamepadInput
+        swapButtonsForXbox: true
     });
+    selectorScene.bindInput(inputController);
+    playerScene.bindInput(inputController);
+    bindGlobalInput(inputController);
     inputController.start();
 
     setupEmulator();
@@ -94,54 +89,10 @@ function markActiveRom(rom) {
     selectorScene.markActiveRom(rom);
 }
 
-function navigateRomList(direction) {
-    if (viewMode !== 'selector') {
-        return false;
-    }
-
-    return selectorScene.navigate(direction);
-}
-
-function confirmSelectedRom() {
-    if (viewMode !== 'selector') {
-        return false;
-    }
-
-    return selectorScene.confirmSelectedRom();
-}
-
-function setJoypadState(state) {
-    if (viewMode !== 'player') {
-        return;
-    }
-
-    playerScene.setJoypadState(state);
-}
-
-function saveState() {
-    playerScene.saveState();
-}
-
-function loadLatestState() {
-    playerScene.loadLatestState();
-}
-
-function togglePause() {
-    playerScene.togglePause();
-}
-
-function handleBack() {
-    if (viewMode === 'player') {
-        playerScene.exitGame();
-        return true;
-    }
-
-    if (window.tizen && window.tizen.application) {
+function handleSelectorBack() {
+    if (isTizenRuntime()) {
         exitApp();
-        return true;
     }
-
-    return false;
 }
 
 function returnToSelector() {
@@ -151,30 +102,57 @@ function returnToSelector() {
 }
 
 function showSelectorView() {
-    viewMode = 'selector';
     appRootEl.setAttribute('data-view', 'selector');
+
+    if (selectorScene) {
+        selectorScene.setActive(true);
+    }
+
+    if (playerScene) {
+        playerScene.setActive(false);
+    }
 }
 
 function showPlayerView() {
-    viewMode = 'player';
     appRootEl.setAttribute('data-view', 'player');
+
+    if (selectorScene) {
+        selectorScene.setActive(false);
+    }
+
+    if (playerScene) {
+        playerScene.setActive(true);
+    }
 }
 
 function exitApp() {
-    if (window.tizen && window.tizen.application) {
+    if (isTizenRuntime()) {
         window.tizen.application.getCurrentApplication().exit();
     }
+}
+
+function isTizenRuntime() {
+    return !!(window.tizen && window.tizen.application);
 }
 
 function resolveDebugMode() {
     var queryValue = getQueryParam('debug');
 
     if (queryValue === '1' || queryValue === 'true') {
-        setStoredDebugMode('1');
+        if (isTizenRuntime()) {
+            setStoredDebugMode('1');
+        }
         return true;
     }
 
     if (queryValue === '0' || queryValue === 'false') {
+        if (isTizenRuntime()) {
+            setStoredDebugMode('0');
+        }
+        return false;
+    }
+
+    if (!isTizenRuntime()) {
         setStoredDebugMode('0');
         return false;
     }
@@ -216,7 +194,9 @@ function setStoredDebugMode(value) {
 
 function toggleDebugMode() {
     debugConfig.enabled = !debugConfig.enabled;
-    setStoredDebugMode(debugConfig.enabled ? '1' : '0');
+    if (isTizenRuntime()) {
+        setStoredDebugMode(debugConfig.enabled ? '1' : '0');
+    }
 
     if (debugConfig.enabled) {
         addDebugChip('DEBUG ON');
@@ -226,21 +206,34 @@ function toggleDebugMode() {
     }
 }
 
-function recordDebugKeyPress(e) {
-    if (!debugConfig.enabled || !debugOverlayEl) {
-        return;
-    }
-
-    addDebugChip(getDebugKeyLabel(e));
-    scheduleDebugClear();
+function bindGlobalInput(inputController) {
+    inputController.on('rawinput', handleGlobalInput);
+    inputController.on('inputpress', handleGlobalInputPress);
 }
 
-function recordDebugGamepadInput(label) {
+function handleGlobalInput(e) {
+    recordDebugInput(e);
+}
+
+function handleGlobalInputPress(e) {
+    if (isDebugInput(e) && isTizenRuntime()) {
+        toggleDebugMode();
+    }
+}
+
+function isDebugInput(e) {
+    return e.keyboardKey === KeyboardKey.DIGIT_0 ||
+        e.keyboardKey === KeyboardKey.NUMPAD_0 ||
+        e.remoteButton === RemoteButton.BLUE ||
+        e.gamepadButton === GamepadButton.RIGHT_TRIGGER;
+}
+
+function recordDebugInput(e) {
     if (!debugConfig.enabled || !debugOverlayEl) {
         return;
     }
 
-    addDebugChip('PAD ' + label);
+    addDebugChip(getDebugInputLabel(e));
     scheduleDebugClear();
 }
 
@@ -281,32 +274,24 @@ function clearDebugKeyPresses() {
     debugClearTimerId = null;
 }
 
-function getDebugKeyLabel(e) {
-    var names = {
-        8: 'BACKSPACE',
-        13: 'CENTER/OK',
-        16: 'SHIFT',
-        32: 'SPACE',
-        37: 'LEFT',
-        38: 'UP',
-        39: 'RIGHT',
-        40: 'DOWN',
-        48: '0',
-        76: 'L',
-        80: 'P',
-        83: 'S',
-        88: 'X',
-        90: 'Z',
-        96: 'NUMPAD 0',
-        404: 'GREEN',
-        405: 'YELLOW',
-        406: 'BLUE',
-        10009: 'RETURN',
-        10252: 'PLAY/PAUSE'
-    };
-    var name = names[e.keyCode] || e.key || 'KEY';
+function getDebugInputLabel(e) {
+    if (e.source === 'gamepad') {
+        return 'PAD ' + e.gamepadButtonLabel;
+    }
 
-    return name + ' ' + e.keyCode;
+    if (e.remoteButton) {
+        return 'REMOTE ' + formatEnumLabel(e.remoteButton);
+    }
+
+    if (e.keyboardKey) {
+        return formatEnumLabel(e.keyboardKey);
+    }
+
+    return e.key || 'KEY';
+}
+
+function formatEnumLabel(value) {
+    return value.replace(/_/g, ' ').toUpperCase();
 }
 
 window.onload = init;

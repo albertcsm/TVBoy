@@ -1,3 +1,5 @@
+import { GamepadButton, InputControl, KeyboardKey, RemoteButton } from './input.js';
+
 export class PlayerScene {
     constructor(options) {
         this.emulator = options.emulator;
@@ -14,6 +16,11 @@ export class PlayerScene {
         this.configured = false;
         this.currentRom = null;
         this.currentSaveStates = [];
+        this.active = false;
+        this.joypadState = {
+            UP: false, RIGHT: false, DOWN: false, LEFT: false,
+            A: false, B: false, SELECT: false, START: false
+        };
     }
 
     init() {
@@ -28,6 +35,101 @@ export class PlayerScene {
         this.saveButton.addEventListener('click', this.saveState.bind(this));
         this.loadButton.addEventListener('click', this.loadLatestState.bind(this));
         this.exitGameButton.addEventListener('click', this.exitGame.bind(this));
+    }
+
+    bindInput(inputController) {
+        inputController.on('controlpress', this.handleControlPress.bind(this));
+        inputController.on('controlrelease', this.handleControlRelease.bind(this));
+        inputController.on('inputpress', this.handleInputPress.bind(this));
+    }
+
+    setActive(active) {
+        this.active = active;
+    }
+
+    handleControlPress(e) {
+        if (!this.active) {
+            return;
+        }
+
+        this.applyControlToJoypad(e, true);
+    }
+
+    handleControlRelease(e) {
+        if (!this.active) {
+            return;
+        }
+
+        this.applyControlToJoypad(e, false);
+    }
+
+    applyControlToJoypad(e, pressed) {
+        if (e.keyboardKey === KeyboardKey.ENTER) {
+            this.joypadState.START = pressed;
+            this.setJoypadState(this.joypadState);
+            return;
+        }
+
+        var controlToJoypad = {
+            [InputControl.UP]: 'UP',
+            [InputControl.RIGHT]: 'RIGHT',
+            [InputControl.DOWN]: 'DOWN',
+            [InputControl.LEFT]: 'LEFT',
+            [InputControl.PRIMARY]: 'A',
+            [InputControl.SECONDARY]: 'B',
+            [InputControl.START]: 'START'
+        };
+        var key = controlToJoypad[e.control];
+
+        if (!key) {
+            return;
+        }
+
+        this.joypadState[key] = pressed;
+        this.setJoypadState(this.joypadState);
+    }
+
+    handleInputPress(e) {
+        if (!this.active) {
+            return;
+        }
+
+        if (e.control === InputControl.BACK) {
+            this.exitGame();
+            return;
+        }
+
+        if (this.isSaveInput(e)) {
+            this.saveState();
+            return;
+        }
+
+        if (this.isLoadInput(e)) {
+            this.loadLatestState();
+            return;
+        }
+
+        if (this.isPauseInput(e)) {
+            this.togglePause();
+        }
+    }
+
+    isSaveInput(e) {
+        return e.keyboardKey === KeyboardKey.KEY_S ||
+            e.remoteButton === RemoteButton.GREEN ||
+            e.gamepadButton === GamepadButton.X;
+    }
+
+    isLoadInput(e) {
+        return e.keyboardKey === KeyboardKey.KEY_L ||
+            e.remoteButton === RemoteButton.YELLOW ||
+            e.gamepadButton === GamepadButton.Y;
+    }
+
+    isPauseInput(e) {
+        return e.keyboardKey === KeyboardKey.KEY_P ||
+            e.remoteButton === RemoteButton.PLAY_PAUSE ||
+            e.gamepadButton === GamepadButton.LEFT_TRIGGER;
     }
 
     async configure() {
@@ -68,6 +170,7 @@ export class PlayerScene {
             this.statusOverlayEl.className = 'is-visible';
             await this.emulator.pause();
             await this.emulator.loadROM(rom.path, { fileName: getFileName(rom.path) });
+            await this.emulator.disableDefaultJoypad();
             this.currentRom = rom;
             await this.refreshSaveStateCount();
             await this.emulator.play();
@@ -97,6 +200,7 @@ export class PlayerScene {
 
         this.emulator.setJoypadState(state);
     }
+
 
     async saveState() {
         if (!this.canUseRunningRom()) {
@@ -228,16 +332,14 @@ export class PlayerScene {
             return;
         }
 
-        this.emulator.setJoypadState({
-            UP: false,
-            RIGHT: false,
-            DOWN: false,
-            LEFT: false,
-            A: false,
-            B: false,
-            SELECT: false,
-            START: false
-        });
+        var key;
+        for (key in this.joypadState) {
+            if (Object.prototype.hasOwnProperty.call(this.joypadState, key)) {
+                this.joypadState[key] = false;
+            }
+        }
+
+        this.emulator.setJoypadState(this.joypadState);
     }
 
     updatePauseButton() {
@@ -256,6 +358,7 @@ export class PlayerScene {
 
         return true;
     }
+
 }
 
 function getFileName(path) {

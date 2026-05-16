@@ -17,15 +17,19 @@ That behavior is not usually fixed with `config.xml` remapping. For game control
 The app polls the first connected gamepad each animation frame.
 
 ```text
-D-pad or left stick -> Game Boy D-pad
-A                  -> Game Boy A / confirm ROM
-B                  -> Game Boy B
+D-pad or left stick -> Game Boy D-pad / selector navigation
+A                  -> Game Boy B / confirm selected ROM
+B                  -> Game Boy A / confirm selected ROM
 X                  -> save state
 Y                  -> load latest state
 L2                 -> pause/resume
-R2                 -> toggle debug mode
+R2                 -> toggle debug mode on TV
+Start              -> Game Boy Start
+View               -> return from player to game selection
 Guide/Menu         -> return from player to game selection, when exposed
 ```
+
+The app passes `swapButtonsForXbox: true` to `InputController`, so this A/B swap applies to gamepad input only. Keyboard `Z` remains Game Boy A, and keyboard `X` remains Game Boy B.
 
 The button indexes follow the common standard gamepad layout:
 
@@ -36,7 +40,7 @@ The button indexes follow the common standard gamepad layout:
 3 Y
 6 L2
 7 R2
-8 Select
+8 View / Back
 9 Start
 12 D-pad up
 13 D-pad down
@@ -45,7 +49,7 @@ The button indexes follow the common standard gamepad layout:
 16 Guide/Menu, if exposed by the browser and device
 ```
 
-Left stick movement is read from axes `0` and `1`, with a deadzone before movement is accepted. Start, Select, and Guide/Menu depend on what the TV browser exposes for the connected controller.
+Left stick movement is read from axes `0` and `1`, with a deadzone before movement is accepted. Start, View, and Guide/Menu depend on what the TV browser exposes for the connected controller.
 
 ## Debug Overlay
 
@@ -62,7 +66,9 @@ Enable debug mode:
 
 - Browser: open the app with `?debug=1`
 - Samsung TV remote: press `0` or the blue color key
-- Xbox controller: press `R2`
+- Samsung TV gamepad: press `R2`
+
+Browser preview does not restore stored debug mode on startup, and input buttons do not toggle debug there.
 
 ## Tizen Notes
 

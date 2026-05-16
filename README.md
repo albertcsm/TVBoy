@@ -44,17 +44,17 @@ When adding ROMs for the TV build, keep `tizen_web_project.yaml` aligned by addi
 
 ## Controls
 
-- Arrows or D-pad: Game Boy D-pad
-- OK or `Z`: A
-- `X`: B
+- Arrows, remote D-pad, gamepad D-pad, or left stick: Game Boy D-pad; in the game selector these navigate the ROM list
+- OK, Enter, or `Z`: Game Boy A; in the game selector these select the highlighted ROM
+- `X`: Game Boy B; in the game selector this selects the highlighted ROM
+- Xbox B: Game Boy A; Xbox A: Game Boy B
 - Space or gamepad Start: Start
-- Shift or gamepad Select: Select
+- Shift or Backspace: Select
 - Green key or `S`: save state
 - Yellow key or `L`: load latest state
 - Play/Pause key or `P`: pause/resume
-- Blue key or `0`: debug overlay
-- RETURN: leave the player and return to games; from games it exits the Tizen app
-- Xbox Guide/Menu button, when exposed as gamepad button `16`: leave the player and return to games
+- Browser `?debug=1`; on TV, blue key, `0`, or gamepad R2: debug overlay
+- Esc, RETURN, Xbox View, or Xbox Guide/Menu when exposed: leave the player and return to games; from games it exits the Tizen app on Tizen
 
 WasmBoy also persists cartridge RAM through IndexedDB/localStorage when the ROM supports in-game saves. The Save and Load buttons use WasmBoy save states.
 

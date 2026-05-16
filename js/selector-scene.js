@@ -1,7 +1,10 @@
+import { InputControl } from './input.js';
+
 export class SelectorScene {
     constructor(options) {
         this.romManifestUrl = options.romManifestUrl;
         this.onSelectRom = options.onSelectRom;
+        this.onBack = options.onBack;
         this.romListEl = null;
         this.gameCountTextEl = null;
         this.detailArtEl = null;
@@ -14,6 +17,7 @@ export class SelectorScene {
         this.playSelectedButton = null;
         this.availableRoms = [];
         this.selectedRomIndex = 0;
+        this.active = false;
     }
 
     init() {
@@ -32,6 +36,34 @@ export class SelectorScene {
         this.detailCoverImgEl.addEventListener('error', this.showDetailInitials.bind(this));
         this.detailCoverImgEl.addEventListener('load', this.hideDetailInitials.bind(this));
         this.playSelectedButton.addEventListener('click', this.confirmSelectedRom.bind(this));
+    }
+
+    bindInput(inputController) {
+        inputController.on('controlpress', this.handleInputPress.bind(this));
+    }
+
+    setActive(active) {
+        this.active = active;
+    }
+
+    handleInputPress(e) {
+        if (!this.active) {
+            return;
+        }
+
+        if (e.control === InputControl.UP || e.control === InputControl.DOWN || e.control === InputControl.LEFT || e.control === InputControl.RIGHT) {
+            this.navigate(e.control);
+            return;
+        }
+
+        if (e.control === InputControl.PRIMARY || e.control === InputControl.SECONDARY) {
+            this.confirmSelectedRom();
+            return;
+        }
+
+        if (e.control === InputControl.BACK && this.onBack) {
+            this.onBack();
+        }
     }
 
     async loadRoms() {
