@@ -1,24 +1,19 @@
-import { InputAction, InputManager } from './input/input-manager.js';
+import { DebugOverlay } from './debug-overlay.js';
+import { InputManager } from './input/input-manager.js';
 import { PlayerScene } from './player-scene.js';
 import { SelectorScene } from './selector-scene.js';
 import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
 
 var ROM_MANIFEST_URL = 'roms/manifest.json';
 
-var appRootEl, inputManager, selectorScene, playerScene;
-var debugConfig = {
-    enabled: false,
-    maxRecentKeys: 8,
-    idleClearMs: 2000,
-    storageKey: 'tizenGameBoy.debug'
-};
-var debugOverlayEl;
-var debugClearTimerId = null;
+var appRootEl, inputManager, selectorScene, playerScene, debugOverlay;
 
 function init() {
     appRootEl = document.getElementById('appRoot');
-    debugOverlayEl = document.getElementById('debugOverlay');
-    debugConfig.enabled = resolveDebugMode();
+    debugOverlay = new DebugOverlay({
+        element: document.getElementById('debugOverlay'),
+        isTizenRuntime: isTizenRuntime
+    });
 
     playerScene = new PlayerScene({
         emulator: WasmBoy,
@@ -47,7 +42,7 @@ function init() {
     });
     selectorScene.bindInput(inputManager);
     playerScene.bindInput(inputManager);
-    bindGlobalInput(inputManager);
+    debugOverlay.bindInput(inputManager);
     inputManager.start();
 
     setupEmulator();
@@ -133,144 +128,6 @@ function exitApp() {
 
 function isTizenRuntime() {
     return !!(window.tizen && window.tizen.application);
-}
-
-function resolveDebugMode() {
-    var queryValue = getQueryParam('debug');
-
-    if (queryValue === '1' || queryValue === 'true') {
-        if (isTizenRuntime()) {
-            setStoredDebugMode('1');
-        }
-        return true;
-    }
-
-    if (queryValue === '0' || queryValue === 'false') {
-        if (isTizenRuntime()) {
-            setStoredDebugMode('0');
-        }
-        return false;
-    }
-
-    if (!isTizenRuntime()) {
-        setStoredDebugMode('0');
-        return false;
-    }
-
-    return getStoredDebugMode() === '1';
-}
-
-function getQueryParam(name) {
-    var query = window.location.search ? window.location.search.substring(1) : '';
-    var pairs = query ? query.split('&') : [];
-    var i;
-
-    for (i = 0; i < pairs.length; i += 1) {
-        var parts = pairs[i].split('=');
-        var key = decodeURIComponent(parts[0] || '');
-        if (key === name) {
-            return decodeURIComponent((parts[1] || '').replace(/\+/g, ' ')).toLowerCase();
-        }
-    }
-
-    return null;
-}
-
-function getStoredDebugMode() {
-    try {
-        return window.localStorage.getItem(debugConfig.storageKey);
-    } catch (e) {
-        return null;
-    }
-}
-
-function setStoredDebugMode(value) {
-    try {
-        window.localStorage.setItem(debugConfig.storageKey, value);
-    } catch (e) {
-        console.warn('Unable to persist debug mode:', e);
-    }
-}
-
-function toggleDebugMode() {
-    debugConfig.enabled = !debugConfig.enabled;
-    if (isTizenRuntime()) {
-        setStoredDebugMode(debugConfig.enabled ? '1' : '0');
-    }
-
-    if (debugConfig.enabled) {
-        addDebugChip('DEBUG ON');
-        scheduleDebugClear();
-    } else {
-        clearDebugKeyPresses();
-    }
-}
-
-function bindGlobalInput(inputManager) {
-    inputManager.on('actionpress', handleGlobalActionPress);
-}
-
-function handleGlobalActionPress(e) {
-    if (e.action === InputAction.DEBUG && isTizenRuntime()) {
-        toggleDebugMode();
-        return;
-    }
-
-    recordDebugAction(e);
-}
-
-function recordDebugAction(e) {
-    if (!debugConfig.enabled || !debugOverlayEl) {
-        return;
-    }
-
-    addDebugChip(getDebugActionLabel(e));
-    scheduleDebugClear();
-}
-
-function addDebugChip(label) {
-    if (!debugOverlayEl) {
-        return;
-    }
-
-    var chip = document.createElement('div');
-    chip.className = 'debug-key-chip';
-    chip.textContent = label;
-    debugOverlayEl.appendChild(chip);
-    debugOverlayEl.className = 'debug-overlay is-active';
-
-    while (debugOverlayEl.childNodes.length > debugConfig.maxRecentKeys) {
-        debugOverlayEl.removeChild(debugOverlayEl.firstChild);
-    }
-}
-
-function scheduleDebugClear() {
-    if (debugClearTimerId) {
-        clearTimeout(debugClearTimerId);
-    }
-
-    debugClearTimerId = setTimeout(clearDebugKeyPresses, debugConfig.idleClearMs);
-}
-
-function clearDebugKeyPresses() {
-    if (!debugOverlayEl) {
-        return;
-    }
-
-    while (debugOverlayEl.firstChild) {
-        debugOverlayEl.removeChild(debugOverlayEl.firstChild);
-    }
-
-    debugOverlayEl.className = 'debug-overlay';
-    debugClearTimerId = null;
-}
-
-function getDebugActionLabel(e) {
-    return formatEnumLabel(e.action);
-}
-
-function formatEnumLabel(value) {
-    return value.replace(/_/g, ' ').toUpperCase();
 }
 
 window.onload = init;
