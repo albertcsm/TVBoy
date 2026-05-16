@@ -1,6 +1,6 @@
-# TizenDemo
+# TVBoy
 
-TizenDemo is a Samsung TV Tizen web app that runs Game Boy ROMs through WasmBoy. It is designed for local ROM files packaged with the app, remote-control input, browser gamepads, and WasmBoy save states.
+TVBoy is a Samsung TV Tizen web app that runs Game Boy ROMs through WasmBoy. It is designed for local ROM files packaged with the app, remote-control input, browser gamepads, and WasmBoy save states.
 
 ## Features
 
@@ -112,7 +112,7 @@ Use Tizen Studio, the Tizen Extension, or the Tizen CLI to package the project r
 
 ## App Metadata
 
-- App name: `TizenGameBoy`
+- App name: `TVBoy`
 - Profile: `tv-samsung`
 - Required Tizen version: `2.3`
 - Main content: `index.html`
