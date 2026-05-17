@@ -17,16 +17,16 @@ export class InputManager {
         this.adapters = [
             new KeyboardInputAdapter({
                 target: target,
-                onStateChange: this.handleSourceStateChange.bind(this)
+                onStateChange: this._handleSourceStateChange.bind(this)
             }),
             new TizenRemoteInputAdapter({
                 target: target,
-                onStateChange: this.handleSourceStateChange.bind(this)
+                onStateChange: this._handleSourceStateChange.bind(this)
             }),
             new GamepadInputAdapter({
                 deadzone: options.deadzone,
                 swapButtonsForXbox: options.swapButtonsForXbox,
-                onStateChange: this.handleSourceStateChange.bind(this)
+                onStateChange: this._handleSourceStateChange.bind(this)
             })
         ];
     }
@@ -65,21 +65,21 @@ export class InputManager {
         });
 
         this.sourceStates = {};
-        this.updateMergedState(null);
+        this._updateMergedState(null);
     }
 
     getState() {
         return Object.assign({}, this.state);
     }
 
-    handleSourceStateChange(source, state) {
+    _handleSourceStateChange(source, state) {
         this.sourceStates[source] = Object.assign(createEmptyActionState(), state);
-        this.updateMergedState(source);
+        this._updateMergedState(source);
     }
 
-    updateMergedState(source) {
+    _updateMergedState(source) {
         var previousState = this.state;
-        var nextState = this.createMergedState();
+        var nextState = this._createMergedState();
         var action;
 
         if (areActionStatesEqual(nextState, previousState)) {
@@ -87,7 +87,7 @@ export class InputManager {
         }
 
         this.state = nextState;
-        this.emit('statechange', {
+        this._emit('statechange', {
             source: source,
             state: Object.assign({}, this.state),
             previousState: Object.assign({}, previousState)
@@ -95,7 +95,7 @@ export class InputManager {
 
         for (action in nextState) {
             if (Object.prototype.hasOwnProperty.call(nextState, action) && nextState[action] && !previousState[action]) {
-                this.emit('actionpress', {
+                this._emit('actionpress', {
                     action: action,
                     source: source,
                     state: Object.assign({}, this.state)
@@ -104,7 +104,7 @@ export class InputManager {
         }
     }
 
-    createMergedState() {
+    _createMergedState() {
         var mergedState = createEmptyActionState();
         var source;
         var state;
@@ -126,7 +126,7 @@ export class InputManager {
         return mergedState;
     }
 
-    emit(type, event) {
+    _emit(type, event) {
         var handlers = this.listeners[type];
         var i;
 

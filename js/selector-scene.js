@@ -19,6 +19,8 @@ export class SelectorScene {
         this.selectedRomIndex = 0;
         this.loadRomsPromise = null;
         this.active = false;
+
+        this._bindInput(options.inputManager);
     }
 
     init() {
@@ -31,16 +33,12 @@ export class SelectorScene {
         this.detailReleasedEl = document.getElementById('detailReleased');
         this.detailGenreEl = document.getElementById('detailGenre');
         this.playSelectedButton = document.getElementById('playSelectedButton');
-        this.detailCoverImgEl = this.createCoverImage('detail-cover-art', '');
+        this.detailCoverImgEl = this._createCoverImage('detail-cover-art', '');
 
         this.detailArtEl.insertBefore(this.detailCoverImgEl, this.detailInitialsEl);
-        this.detailCoverImgEl.addEventListener('error', this.showDetailInitials.bind(this));
-        this.detailCoverImgEl.addEventListener('load', this.hideDetailInitials.bind(this));
-        this.playSelectedButton.addEventListener('click', this.confirmSelectedRom.bind(this));
-    }
-
-    bindInput(inputManager) {
-        inputManager.on('actionpress', this.handleActionPress.bind(this));
+        this.detailCoverImgEl.addEventListener('error', this._showDetailInitials.bind(this));
+        this.detailCoverImgEl.addEventListener('load', this._hideDetailInitials.bind(this));
+        this.playSelectedButton.addEventListener('click', this._confirmSelectedRom.bind(this));
     }
 
     setActive(active) {
@@ -49,23 +47,39 @@ export class SelectorScene {
 
     async show() {
         this.setActive(true);
-        await this.loadRoms();
-        this.showRail();
-        this.markSelectedRom();
+        await this._loadRoms();
+        this._showRail();
+        this._markSelectedRom();
     }
 
-    handleActionPress(e) {
+    markActiveRom(rom) {
+        var buttons = this.romListEl.querySelectorAll('.rom-option');
+        var i;
+
+        for (i = 0; i < buttons.length; i += 1) {
+            buttons[i].className = getRomCardClass(
+                this.availableRoms[i],
+                buttons[i].getAttribute('aria-label') === rom.name ? 'is-active' : ''
+            );
+        }
+    }
+
+    _bindInput(inputManager) {
+        inputManager.on('actionpress', this._handleActionPress.bind(this));
+    }
+
+    _handleActionPress(e) {
         if (!this.active) {
             return;
         }
 
         if (e.action === InputAction.UP || e.action === InputAction.DOWN || e.action === InputAction.LEFT || e.action === InputAction.RIGHT) {
-            this.navigate(e.action);
+            this._navigate(e.action);
             return;
         }
 
         if (e.action === InputAction.PRIMARY || e.action === InputAction.SECONDARY || e.action === InputAction.START) {
-            this.confirmSelectedRom();
+            this._confirmSelectedRom();
             return;
         }
 
@@ -74,27 +88,27 @@ export class SelectorScene {
         }
     }
 
-    async loadRoms() {
+    async _loadRoms() {
         if (this.loadRomsPromise) {
             return this.loadRomsPromise;
         }
 
-        this.loadRomsPromise = this.loadAndRenderRoms();
+        this.loadRomsPromise = this._loadAndRenderRoms();
 
         return this.loadRomsPromise;
     }
 
-    async loadAndRenderRoms() {
+    async _loadAndRenderRoms() {
         var roms = await this.romManager.loadRoms();
 
         this.availableRoms = roms;
         this.selectedRomIndex = 0;
-        this.renderRomList(roms);
+        this._renderRomList(roms);
 
         return roms;
     }
 
-    renderRomList(roms) {
+    _renderRomList(roms) {
         var self = this;
 
         clearChildren(this.romListEl);
@@ -112,8 +126,8 @@ export class SelectorScene {
 
             cover.className = 'card-cover';
             if (rom.cover) {
-                var img = self.createCoverImage('card-art', rom.name + ' cover art');
-                self.setCoverImage(img, rom.cover);
+                var img = self._createCoverImage('card-art', rom.name + ' cover art');
+                self._setCoverImage(img, rom.cover);
                 cover.appendChild(img);
             } else {
                 var initials = document.createElement('span');
@@ -129,7 +143,7 @@ export class SelectorScene {
             button.appendChild(title);
             button.addEventListener('click', function() {
                 self.selectedRomIndex = index;
-                self.selectRom(rom);
+                self._selectRom(rom);
             });
             self.romListEl.appendChild(button);
         });
@@ -138,29 +152,17 @@ export class SelectorScene {
             this.gameCountTextEl.textContent = roms.length + (roms.length === 1 ? ' Game' : ' Games');
         }
 
-        this.updateSelectedRomDetails();
+        this._updateSelectedRomDetails();
     }
 
-    selectRom(rom) {
+    _selectRom(rom) {
         if (this.onSelectRom) {
             this.onSelectRom(rom);
         }
     }
 
-    markActiveRom(rom) {
-        var buttons = this.romListEl.querySelectorAll('.rom-option');
-        var i;
-
-        for (i = 0; i < buttons.length; i += 1) {
-            buttons[i].className = getRomCardClass(
-                this.availableRoms[i],
-                buttons[i].getAttribute('aria-label') === rom.name ? 'is-active' : ''
-            );
-        }
-    }
-
-    navigate(direction) {
-        if (!this.isMenuActive()) {
+    _navigate(direction) {
+        if (!this._isMenuActive()) {
             return false;
         }
 
@@ -170,32 +172,28 @@ export class SelectorScene {
             this.selectedRomIndex = this.selectedRomIndex >= this.availableRoms.length - 1 ? 0 : this.selectedRomIndex + 1;
         }
 
-        this.markSelectedRom();
+        this._markSelectedRom();
         return true;
     }
 
-    confirmSelectedRom() {
-        if (!this.isMenuActive()) {
+    _confirmSelectedRom() {
+        if (!this._isMenuActive()) {
             return false;
         }
 
-        this.selectRom(this.availableRoms[this.selectedRomIndex]);
+        this._selectRom(this.availableRoms[this.selectedRomIndex]);
         return true;
     }
 
-    isMenuActive() {
+    _isMenuActive() {
         return this.availableRoms.length > 0 && this.romListEl.className.indexOf('is-hidden') === -1;
     }
 
-    showRail() {
+    _showRail() {
         this.romListEl.className = 'game-rail';
     }
 
-    hideRail() {
-        this.romListEl.className = 'game-rail is-hidden';
-    }
-
-    markSelectedRom() {
+    _markSelectedRom() {
         var buttons = this.romListEl.querySelectorAll('.rom-option');
         var i;
 
@@ -204,7 +202,7 @@ export class SelectorScene {
             buttons[i].setAttribute('aria-selected', i === this.selectedRomIndex ? 'true' : 'false');
         }
 
-        this.updateSelectedRomDetails();
+        this._updateSelectedRomDetails();
 
         if (buttons[this.selectedRomIndex]) {
             buttons[this.selectedRomIndex].focus();
@@ -219,7 +217,7 @@ export class SelectorScene {
         }
     }
 
-    updateSelectedRomDetails() {
+    _updateSelectedRomDetails() {
         var rom = this.availableRoms[this.selectedRomIndex];
         var i;
         var tag;
@@ -233,11 +231,11 @@ export class SelectorScene {
         this.detailGenreEl.textContent = rom.genre || '--';
         this.detailInitialsEl.textContent = rom.initials;
         this.detailArtEl.className = 'detail-art theme-' + rom.theme;
-        this.setCoverImage(this.detailCoverImgEl, rom.cover);
+        this._setCoverImage(this.detailCoverImgEl, rom.cover);
         if (rom.cover) {
-            this.hideDetailInitials();
+            this._hideDetailInitials();
         } else {
-            this.showDetailInitials();
+            this._showDetailInitials();
         }
         clearChildren(this.detailTagsEl);
 
@@ -249,7 +247,7 @@ export class SelectorScene {
         }
     }
 
-    createCoverImage(className, altText) {
+    _createCoverImage(className, altText) {
         var img = document.createElement('img');
 
         img.className = className;
@@ -264,15 +262,15 @@ export class SelectorScene {
         return img;
     }
 
-    showDetailInitials() {
+    _showDetailInitials() {
         this.detailInitialsEl.style.display = '';
     }
 
-    hideDetailInitials() {
+    _hideDetailInitials() {
         this.detailInitialsEl.style.display = 'none';
     }
 
-    setCoverImage(img, coverPath) {
+    _setCoverImage(img, coverPath) {
         if (!coverPath) {
             img.removeAttribute('src');
             img.className = img.className.indexOf('detail-cover-art') !== -1 ? 'detail-cover-art is-hidden' : 'card-art is-hidden';

@@ -42,7 +42,7 @@ export class GamepadInputAdapter {
         this.animationFrameId = null;
         this.deadzone = options.deadzone || 0.45;
         this.swapButtonsForXbox = options.swapButtonsForXbox === true;
-        this.pollGamepads = this.pollGamepads.bind(this);
+        this._pollGamepads = this._pollGamepads.bind(this);
     }
 
     start() {
@@ -50,7 +50,7 @@ export class GamepadInputAdapter {
             return;
         }
 
-        this.animationFrameId = window.requestAnimationFrame(this.pollGamepads);
+        this.animationFrameId = window.requestAnimationFrame(this._pollGamepads);
     }
 
     stop() {
@@ -59,25 +59,25 @@ export class GamepadInputAdapter {
             this.animationFrameId = null;
         }
 
-        this.clearState();
+        this._clearState();
     }
 
-    pollGamepads() {
+    _pollGamepads() {
         var gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-        var gamepad = this.getFirstConnectedGamepad(gamepads);
+        var gamepad = this._getFirstConnectedGamepad(gamepads);
 
         this.animationFrameId = null;
 
         if (gamepad) {
-            this.updateState(this.createActionState(gamepad));
+            this._updateState(this._createActionState(gamepad));
         } else {
-            this.clearState();
+            this._clearState();
         }
 
-        this.animationFrameId = window.requestAnimationFrame(this.pollGamepads);
+        this.animationFrameId = window.requestAnimationFrame(this._pollGamepads);
     }
 
-    getFirstConnectedGamepad(gamepads) {
+    _getFirstConnectedGamepad(gamepads) {
         var i;
 
         for (i = 0; i < gamepads.length; i += 1) {
@@ -89,48 +89,48 @@ export class GamepadInputAdapter {
         return null;
     }
 
-    createActionState(gamepad) {
+    _createActionState(gamepad) {
         var state = createEmptyActionState();
         var xAxis = gamepad.axes.length > 0 ? gamepad.axes[0] : 0;
         var yAxis = gamepad.axes.length > 1 ? gamepad.axes[1] : 0;
         var primaryButton = this.swapButtonsForXbox ? GamepadButton.B : GamepadButton.A;
         var secondaryButton = this.swapButtonsForXbox ? GamepadButton.A : GamepadButton.B;
 
-        state[InputAction.LEFT] = this.isButtonPressed(gamepad, GamepadButton.DPAD_LEFT) || xAxis < -this.deadzone;
-        state[InputAction.RIGHT] = this.isButtonPressed(gamepad, GamepadButton.DPAD_RIGHT) || xAxis > this.deadzone;
-        state[InputAction.UP] = this.isButtonPressed(gamepad, GamepadButton.DPAD_UP) || yAxis < -this.deadzone;
-        state[InputAction.DOWN] = this.isButtonPressed(gamepad, GamepadButton.DPAD_DOWN) || yAxis > this.deadzone;
-        state[InputAction.PRIMARY] = this.isButtonPressed(gamepad, primaryButton);
-        state[InputAction.SECONDARY] = this.isButtonPressed(gamepad, secondaryButton);
-        state[InputAction.START] = this.isButtonPressed(gamepad, GamepadButton.START);
-        state[InputAction.BACK] = this.isButtonPressed(gamepad, GamepadButton.VIEW) ||
-            this.isButtonPressed(gamepad, GamepadButton.GUIDE_MENU);
-        state[InputAction.SAVE_STATE] = this.isButtonPressed(gamepad, GamepadButton.X);
-        state[InputAction.LOAD_STATE] = this.isButtonPressed(gamepad, GamepadButton.Y);
-        state[InputAction.PAUSE] = this.isButtonPressed(gamepad, GamepadButton.LEFT_TRIGGER);
-        state[InputAction.DEBUG] = this.isButtonPressed(gamepad, GamepadButton.RIGHT_TRIGGER);
+        state[InputAction.LEFT] = this._isButtonPressed(gamepad, GamepadButton.DPAD_LEFT) || xAxis < -this.deadzone;
+        state[InputAction.RIGHT] = this._isButtonPressed(gamepad, GamepadButton.DPAD_RIGHT) || xAxis > this.deadzone;
+        state[InputAction.UP] = this._isButtonPressed(gamepad, GamepadButton.DPAD_UP) || yAxis < -this.deadzone;
+        state[InputAction.DOWN] = this._isButtonPressed(gamepad, GamepadButton.DPAD_DOWN) || yAxis > this.deadzone;
+        state[InputAction.PRIMARY] = this._isButtonPressed(gamepad, primaryButton);
+        state[InputAction.SECONDARY] = this._isButtonPressed(gamepad, secondaryButton);
+        state[InputAction.START] = this._isButtonPressed(gamepad, GamepadButton.START);
+        state[InputAction.BACK] = this._isButtonPressed(gamepad, GamepadButton.VIEW) ||
+            this._isButtonPressed(gamepad, GamepadButton.GUIDE_MENU);
+        state[InputAction.SAVE_STATE] = this._isButtonPressed(gamepad, GamepadButton.X);
+        state[InputAction.LOAD_STATE] = this._isButtonPressed(gamepad, GamepadButton.Y);
+        state[InputAction.PAUSE] = this._isButtonPressed(gamepad, GamepadButton.LEFT_TRIGGER);
+        state[InputAction.DEBUG] = this._isButtonPressed(gamepad, GamepadButton.RIGHT_TRIGGER);
 
         return state;
     }
 
-    updateState(nextState) {
+    _updateState(nextState) {
         if (areActionStatesEqual(nextState, this.state)) {
             return;
         }
 
         this.state = nextState;
-        this.emitStateChange();
+        this._emitStateChange();
     }
 
-    clearState() {
-        this.updateState(createEmptyActionState());
+    _clearState() {
+        this._updateState(createEmptyActionState());
     }
 
-    emitStateChange() {
+    _emitStateChange() {
         this.onStateChange(this.source, Object.assign({}, this.state));
     }
 
-    isButtonPressed(gamepad, button) {
+    _isButtonPressed(gamepad, button) {
         var buttonIndex = GAMEPAD_BUTTON_INDEXES[button];
 
         return buttonIndex !== undefined && !!(gamepad.buttons[buttonIndex] && gamepad.buttons[buttonIndex].pressed);

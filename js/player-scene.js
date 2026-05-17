@@ -17,6 +17,8 @@ export class PlayerScene {
         this.currentRom = null;
         this.currentSaveStates = [];
         this.active = false;
+
+        this._bindInput(options.inputManager);
     }
 
     init() {
@@ -27,67 +29,14 @@ export class PlayerScene {
         this.loadButton = document.getElementById('loadButton');
         this.exitGameButton = document.getElementById('exitGameButton');
 
-        this.pauseButton.addEventListener('click', this.togglePause.bind(this));
-        this.saveButton.addEventListener('click', this.saveState.bind(this));
-        this.loadButton.addEventListener('click', this.loadLatestState.bind(this));
-        this.exitGameButton.addEventListener('click', this.exitGame.bind(this));
-    }
-
-    bindInput(inputManager) {
-        inputManager.on('statechange', this.handleInputStateChange.bind(this));
-        inputManager.on('actionpress', this.handleActionPress.bind(this));
+        this.pauseButton.addEventListener('click', this._togglePause.bind(this));
+        this.saveButton.addEventListener('click', this._saveState.bind(this));
+        this.loadButton.addEventListener('click', this._loadLatestState.bind(this));
+        this.exitGameButton.addEventListener('click', this._exitGame.bind(this));
     }
 
     setActive(active) {
         this.active = active;
-    }
-
-    handleInputStateChange(e) {
-        if (!this.active) {
-            return;
-        }
-
-        this.setJoypadState(this.createJoypadState(e.state));
-    }
-
-    createJoypadState(state) {
-        state = state || {};
-
-        return {
-            UP: !!state[InputAction.UP],
-            RIGHT: !!state[InputAction.RIGHT],
-            DOWN: !!state[InputAction.DOWN],
-            LEFT: !!state[InputAction.LEFT],
-            A: !!state[InputAction.PRIMARY],
-            B: !!state[InputAction.SECONDARY],
-            SELECT: false,
-            START: !!state[InputAction.START]
-        };
-    }
-
-    handleActionPress(e) {
-        if (!this.active) {
-            return;
-        }
-
-        if (e.action === InputAction.BACK) {
-            this.exitGame();
-            return;
-        }
-
-        if (e.action === InputAction.SAVE_STATE) {
-            this.saveState();
-            return;
-        }
-
-        if (e.action === InputAction.LOAD_STATE) {
-            this.loadLatestState();
-            return;
-        }
-
-        if (e.action === InputAction.PAUSE) {
-            this.togglePause();
-        }
     }
 
     async configure() {
@@ -104,8 +53,8 @@ export class PlayerScene {
                 tileCaching: true,
                 gameboyFrameRate: 60,
                 disablePauseOnHidden: false,
-                onPlay: this.updatePauseButton.bind(this),
-                onPause: this.updatePauseButton.bind(this)
+                onPlay: this._updatePauseButton.bind(this),
+                onPause: this._updatePauseButton.bind(this)
             }, this.canvas);
             await this.emulator.disableDefaultJoypad();
             this.configured = true;
@@ -130,12 +79,12 @@ export class PlayerScene {
             await this.emulator.loadROM(rom.path, { fileName: getFileName(rom.path) });
             await this.emulator.disableDefaultJoypad();
             this.currentRom = rom;
-            await this.refreshSaveStateCount();
+            await this._refreshSaveStateCount();
             await this.emulator.play();
             this.setStatus('Playing ' + rom.name + '.');
             this.statusOverlayEl.className = '';
-            this.updatePauseButton();
-            this.focusGameScreen();
+            this._updatePauseButton();
+            this._focusGameScreen();
 
             if (this.onRomLoaded) {
                 this.onRomLoaded(rom);
@@ -151,7 +100,68 @@ export class PlayerScene {
         }
     }
 
-    setJoypadState(state) {
+    setStatus(message, isError) {
+        this.statusOverlayEl.textContent = message;
+    }
+
+    clearStatus() {
+        this.setStatus('');
+    }
+
+    _bindInput(inputManager) {
+        inputManager.on('statechange', this._handleInputStateChange.bind(this));
+        inputManager.on('actionpress', this._handleActionPress.bind(this));
+    }
+
+    _handleInputStateChange(e) {
+        if (!this.active) {
+            return;
+        }
+
+        this._setJoypadState(this._createJoypadState(e.state));
+    }
+
+    _createJoypadState(state) {
+        state = state || {};
+
+        return {
+            UP: !!state[InputAction.UP],
+            RIGHT: !!state[InputAction.RIGHT],
+            DOWN: !!state[InputAction.DOWN],
+            LEFT: !!state[InputAction.LEFT],
+            A: !!state[InputAction.PRIMARY],
+            B: !!state[InputAction.SECONDARY],
+            SELECT: false,
+            START: !!state[InputAction.START]
+        };
+    }
+
+    _handleActionPress(e) {
+        if (!this.active) {
+            return;
+        }
+
+        if (e.action === InputAction.BACK) {
+            this._exitGame();
+            return;
+        }
+
+        if (e.action === InputAction.SAVE_STATE) {
+            this._saveState();
+            return;
+        }
+
+        if (e.action === InputAction.LOAD_STATE) {
+            this._loadLatestState();
+            return;
+        }
+
+        if (e.action === InputAction.PAUSE) {
+            this._togglePause();
+        }
+    }
+
+    _setJoypadState(state) {
         if (!this.configured || !this.emulator || !this.currentRom) {
             return;
         }
@@ -160,8 +170,8 @@ export class PlayerScene {
     }
 
 
-    async saveState() {
-        if (!this.canUseRunningRom()) {
+    async _saveState() {
+        if (!this._canUseRunningRom()) {
             return;
         }
 
@@ -169,24 +179,24 @@ export class PlayerScene {
             this.setStatus('Saving state...');
             await this.emulator.saveState();
             await this.emulator.play();
-            await this.refreshSaveStateCount();
+            await this._refreshSaveStateCount();
             this.setStatus('Saved state for ' + this.currentRom.name + '.');
-            this.updatePauseButton();
+            this._updatePauseButton();
         } catch (e) {
             console.error('Unable to save state:', e);
             this.setStatus('Save failed.', true);
         }
     }
 
-    async loadLatestState() {
+    async _loadLatestState() {
         var saveState;
 
-        if (!this.canUseRunningRom()) {
+        if (!this._canUseRunningRom()) {
             return;
         }
 
         try {
-            await this.refreshSaveStateCount();
+            await this._refreshSaveStateCount();
             saveState = this.currentSaveStates[0];
 
             if (!saveState) {
@@ -198,14 +208,14 @@ export class PlayerScene {
             await this.emulator.loadState(saveState);
             await this.emulator.play();
             this.setStatus('Loaded state from ' + formatDate(saveState.date) + '.');
-            this.updatePauseButton();
+            this._updatePauseButton();
         } catch (e) {
             console.error('Unable to load state:', e);
             this.setStatus('Load failed.', true);
         }
     }
 
-    async refreshSaveStateCount() {
+    async _refreshSaveStateCount() {
         this.currentSaveStates = await this.emulator.getSaveStates();
         this.currentSaveStates.sort(function(a, b) {
             return (b.date || 0) - (a.date || 0);
@@ -213,8 +223,8 @@ export class PlayerScene {
         this.loadButton.disabled = this.currentSaveStates.length === 0;
     }
 
-    async togglePause() {
-        if (!this.canUseRunningRom()) {
+    async _togglePause() {
+        if (!this._canUseRunningRom()) {
             return;
         }
 
@@ -228,23 +238,23 @@ export class PlayerScene {
                 await this.emulator.play();
                 this.setStatus('Playing ' + this.currentRom.name + '.');
                 this.statusOverlayEl.className = '';
-                this.focusGameScreen();
+                this._focusGameScreen();
             }
-            this.updatePauseButton();
+            this._updatePauseButton();
         } catch (e) {
             console.error('Unable to toggle pause:', e);
             this.setStatus('Pause toggle failed.', true);
         }
     }
 
-    async exitGame() {
+    async _exitGame() {
         if (!this.currentRom) {
             return false;
         }
 
         try {
             await this.emulator.pause();
-            this.clearJoypadState();
+            this._clearJoypadState();
         } catch (e) {
             console.warn('Unable to pause before returning to selector:', e);
         }
@@ -261,19 +271,7 @@ export class PlayerScene {
         return true;
     }
 
-    setStatus(message, isError) {
-        this.statusOverlayEl.textContent = message;
-    }
-
-    clearStatus() {
-        this.setStatus('');
-    }
-
-    hasRunningRom() {
-        return !!this.currentRom;
-    }
-
-    focusGameScreen() {
+    _focusGameScreen() {
         var canvas = this.canvas;
 
         window.requestAnimationFrame(function() {
@@ -285,15 +283,15 @@ export class PlayerScene {
         }, 80);
     }
 
-    clearJoypadState() {
+    _clearJoypadState() {
         if (!this.emulator) {
             return;
         }
 
-        this.emulator.setJoypadState(this.createJoypadState());
+        this.emulator.setJoypadState(this._createJoypadState());
     }
 
-    updatePauseButton() {
+    _updatePauseButton() {
         if (!this.pauseButton || !this.emulator) {
             return;
         }
@@ -301,7 +299,7 @@ export class PlayerScene {
         this.pauseButton.textContent = this.emulator.isPlaying() ? 'Pause' : 'Resume';
     }
 
-    canUseRunningRom() {
+    _canUseRunningRom() {
         if (!this.configured || !this.currentRom || !this.emulator.isReady()) {
             this.setStatus('Load a ROM first.');
             return false;

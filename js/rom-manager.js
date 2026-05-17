@@ -7,7 +7,7 @@ export class RomManager {
     }
 
     async loadRoms() {
-        this.roms = await this.fetchRomManifest();
+        this.roms = await this._fetchRomManifest();
 
         return this.getRoms();
     }
@@ -16,7 +16,7 @@ export class RomManager {
         return this.roms.slice();
     }
 
-    async fetchRomManifest() {
+    async _fetchRomManifest() {
         var response;
         var manifest;
 
@@ -28,10 +28,10 @@ export class RomManager {
             }
             manifest = await response.json();
             if (Array.isArray(manifest)) {
-                return this.normalizeRoms(manifest);
+                return this._normalizeRoms(manifest);
             }
             if (manifest && Array.isArray(manifest.roms)) {
-                return this.normalizeRoms(manifest.roms);
+                return this._normalizeRoms(manifest.roms);
             }
         } catch (e) {
             console.warn('Unable to load ROM manifest:', e);
@@ -40,7 +40,7 @@ export class RomManager {
         return [];
     }
 
-    normalizeRoms(roms) {
+    _normalizeRoms(roms) {
         return roms.filter(function(rom) {
             return rom && rom.path;
         }).map(function(rom) {

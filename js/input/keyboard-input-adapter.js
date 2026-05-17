@@ -6,8 +6,8 @@ export class KeyboardInputAdapter {
         this.target = options.target;
         this.onStateChange = options.onStateChange;
         this.state = createEmptyActionState();
-        this.handleKeyDown = this.handleKeyEvent.bind(this, true);
-        this.handleKeyUp = this.handleKeyEvent.bind(this, false);
+        this.handleKeyDown = this._handleKeyEvent.bind(this, true);
+        this.handleKeyUp = this._handleKeyEvent.bind(this, false);
         this.keyActionMap = {
             13: InputAction.START,
             27: InputAction.BACK,
@@ -28,10 +28,10 @@ export class KeyboardInputAdapter {
     stop() {
         this.target.removeEventListener('keydown', this.handleKeyDown);
         this.target.removeEventListener('keyup', this.handleKeyUp);
-        this.clearState();
+        this._clearState();
     }
 
-    handleKeyEvent(pressed, e) {
+    _handleKeyEvent(pressed, e) {
         var action = this.keyActionMap[e.keyCode];
 
         if (!action) {
@@ -44,15 +44,15 @@ export class KeyboardInputAdapter {
         }
 
         this.state[action] = pressed;
-        this.emitStateChange();
+        this._emitStateChange();
     }
 
-    clearState() {
+    _clearState() {
         this.state = createEmptyActionState();
-        this.emitStateChange();
+        this._emitStateChange();
     }
 
-    emitStateChange() {
+    _emitStateChange() {
         this.onStateChange(this.source, Object.assign({}, this.state));
     }
 }

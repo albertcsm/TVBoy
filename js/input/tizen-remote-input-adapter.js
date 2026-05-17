@@ -6,8 +6,8 @@ export class TizenRemoteInputAdapter {
         this.target = options.target;
         this.onStateChange = options.onStateChange;
         this.state = createEmptyActionState();
-        this.handleKeyDown = this.handleKeyEvent.bind(this, true);
-        this.handleKeyUp = this.handleKeyEvent.bind(this, false);
+        this.handleKeyDown = this._handleKeyEvent.bind(this, true);
+        this.handleKeyUp = this._handleKeyEvent.bind(this, false);
         this.remoteActionMap = {
             404: InputAction.SAVE_STATE,
             405: InputAction.LOAD_STATE,
@@ -18,7 +18,7 @@ export class TizenRemoteInputAdapter {
     }
 
     start() {
-        this.registerRemoteKeys();
+        this._registerRemoteKeys();
         this.target.addEventListener('keydown', this.handleKeyDown);
         this.target.addEventListener('keyup', this.handleKeyUp);
     }
@@ -26,10 +26,10 @@ export class TizenRemoteInputAdapter {
     stop() {
         this.target.removeEventListener('keydown', this.handleKeyDown);
         this.target.removeEventListener('keyup', this.handleKeyUp);
-        this.clearState();
+        this._clearState();
     }
 
-    registerRemoteKeys() {
+    _registerRemoteKeys() {
         if (!window.tizen || !window.tizen.tvinputdevice) {
             return;
         }
@@ -48,7 +48,7 @@ export class TizenRemoteInputAdapter {
         });
     }
 
-    handleKeyEvent(pressed, e) {
+    _handleKeyEvent(pressed, e) {
         var action = this.remoteActionMap[e.keyCode];
 
         if (!action) {
@@ -61,15 +61,15 @@ export class TizenRemoteInputAdapter {
         }
 
         this.state[action] = pressed;
-        this.emitStateChange();
+        this._emitStateChange();
     }
 
-    clearState() {
+    _clearState() {
         this.state = createEmptyActionState();
-        this.emitStateChange();
+        this._emitStateChange();
     }
 
-    emitStateChange() {
+    _emitStateChange() {
         this.onStateChange(this.source, Object.assign({}, this.state));
     }
 }

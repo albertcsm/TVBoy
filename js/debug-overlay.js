@@ -14,46 +14,47 @@ export class DebugOverlay {
             return false;
         };
         this.config = Object.assign({}, DEFAULT_CONFIG, options.config || {});
-        this.enabled = this.resolveDebugMode();
+        this.enabled = this._resolveDebugMode();
         this.clearTimerId = null;
 
-        this.handleActionPress = this.handleActionPress.bind(this);
+        this._handleActionPress = this._handleActionPress.bind(this);
+        this._bindInput(options.inputManager);
     }
 
-    bindInput(inputManager) {
-        inputManager.on('actionpress', this.handleActionPress);
+    _bindInput(inputManager) {
+        inputManager.on('actionpress', this._handleActionPress);
     }
 
-    handleActionPress(e) {
+    _handleActionPress(e) {
         if (e.action === InputAction.DEBUG && this.isTizenRuntime()) {
-            this.toggle();
+            this._toggle();
             return;
         }
 
-        this.recordAction(e);
+        this._recordAction(e);
     }
 
-    toggle() {
+    _toggle() {
         this.enabled = !this.enabled;
 
         if (this.enabled) {
-            this.addChip('DEBUG ON');
-            this.scheduleClear();
+            this._addChip('DEBUG ON');
+            this._scheduleClear();
         } else {
-            this.clearKeyPresses();
+            this._clearKeyPresses();
         }
     }
 
-    recordAction(e) {
+    _recordAction(e) {
         if (!this.enabled || !this.element) {
             return;
         }
 
-        this.addChip(getDebugActionLabel(e));
-        this.scheduleClear();
+        this._addChip(getDebugActionLabel(e));
+        this._scheduleClear();
     }
 
-    addChip(label) {
+    _addChip(label) {
         var chip;
 
         if (!this.element) {
@@ -71,15 +72,15 @@ export class DebugOverlay {
         }
     }
 
-    scheduleClear() {
+    _scheduleClear() {
         if (this.clearTimerId) {
             clearTimeout(this.clearTimerId);
         }
 
-        this.clearTimerId = setTimeout(this.clearKeyPresses.bind(this), this.config.idleClearMs);
+        this.clearTimerId = setTimeout(this._clearKeyPresses.bind(this), this.config.idleClearMs);
     }
 
-    clearKeyPresses() {
+    _clearKeyPresses() {
         if (!this.element) {
             return;
         }
@@ -92,7 +93,7 @@ export class DebugOverlay {
         this.clearTimerId = null;
     }
 
-    resolveDebugMode() {
+    _resolveDebugMode() {
         var queryValue = getQueryParam('debug');
 
         return queryValue === '1' || queryValue === 'true';

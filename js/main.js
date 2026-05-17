@@ -11,8 +11,13 @@ var appRootEl, inputManager, romManager, selectorScene, playerScene, debugOverla
 
 function init() {
     appRootEl = document.getElementById('appRoot');
+    inputManager = new InputManager({
+        swapButtonsForXbox: true
+    });
+
     debugOverlay = new DebugOverlay({
         element: document.getElementById('debugOverlay'),
+        inputManager: inputManager,
         isTizenRuntime: isTizenRuntime
     });
     romManager = new RomManager({
@@ -21,6 +26,7 @@ function init() {
 
     playerScene = new PlayerScene({
         emulator: WasmBoy,
+        inputManager: inputManager,
         onShowPlayer: showPlayerView,
         onExitToSelector: returnToSelector,
         onLoadFailed: showSelectorView,
@@ -30,6 +36,7 @@ function init() {
 
     selectorScene = new SelectorScene({
         romManager: romManager,
+        inputManager: inputManager,
         onSelectRom: loadRom,
         onBack: handleSelectorBack
     });
@@ -41,12 +48,6 @@ function init() {
         return;
     }
 
-    inputManager = new InputManager({
-        swapButtonsForXbox: true
-    });
-    selectorScene.bindInput(inputManager);
-    playerScene.bindInput(inputManager);
-    debugOverlay.bindInput(inputManager);
     inputManager.start();
 
     setupEmulator();
