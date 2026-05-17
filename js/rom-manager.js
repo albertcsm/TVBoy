@@ -1,0 +1,94 @@
+export class RomManager {
+    constructor(options) {
+        options = options || {};
+
+        this.manifestUrl = options.manifestUrl;
+        this.roms = [];
+    }
+
+    async loadRoms() {
+        this.roms = await this.fetchRomManifest();
+
+        return this.getRoms();
+    }
+
+    getRoms() {
+        return this.roms.slice();
+    }
+
+    async fetchRomManifest() {
+        var response;
+        var manifest;
+
+        try {
+            response = await fetch(this.manifestUrl, { cache: 'no-store' });
+            if (!response.ok) {
+                console.warn('Unable to load ROM manifest:', response.status, response.statusText);
+                return [];
+            }
+            manifest = await response.json();
+            if (Array.isArray(manifest)) {
+                return this.normalizeRoms(manifest);
+            }
+            if (manifest && Array.isArray(manifest.roms)) {
+                return this.normalizeRoms(manifest.roms);
+            }
+        } catch (e) {
+            console.warn('Unable to load ROM manifest:', e);
+        }
+
+        return [];
+    }
+
+    normalizeRoms(roms) {
+        return roms.filter(function(rom) {
+            return rom && rom.path;
+        }).map(function(rom) {
+            var name = rom.name || getFileName(rom.path);
+
+            return {
+                name: name,
+                path: rom.path,
+                cover: rom.cover,
+                released: rom.released || '',
+                genre: rom.genre || '',
+                tags: Array.isArray(rom.tags) ? rom.tags : [],
+                theme: getThemeForName(name),
+                initials: rom.initials || getInitials(name)
+            };
+        });
+    }
+}
+
+function getThemeForName(name) {
+    var themes = ['forest', 'cosmic', 'gold', 'neon', 'aqua', 'ember'];
+    var hash = 0;
+    var i;
+
+    for (i = 0; i < name.length; i += 1) {
+        hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+    }
+
+    return themes[Math.abs(hash) % themes.length];
+}
+
+function getInitials(name) {
+    var cleaned = name.replace(/[^A-Za-z0-9 ]/g, ' ');
+    var parts = cleaned.split(/\s+/);
+    var initials = '';
+    var i;
+
+    for (i = 0; i < parts.length && initials.length < 3; i += 1) {
+        if (parts[i]) {
+            initials += parts[i].charAt(0).toUpperCase();
+        }
+    }
+
+    return initials || 'GB';
+}
+
+function getFileName(path) {
+    var parts = path.split('/');
+
+    return parts[parts.length - 1] || path;
+}

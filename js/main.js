@@ -1,18 +1,22 @@
 import { DebugOverlay } from './debug-overlay.js';
 import { InputManager } from './input/input-manager.js';
 import { PlayerScene } from './player-scene.js';
+import { RomManager } from './rom-manager.js';
 import { SelectorScene } from './selector-scene.js';
 import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
 
 var ROM_MANIFEST_URL = 'roms/manifest.json';
 
-var appRootEl, inputManager, selectorScene, playerScene, debugOverlay;
+var appRootEl, inputManager, romManager, selectorScene, playerScene, debugOverlay;
 
 function init() {
     appRootEl = document.getElementById('appRoot');
     debugOverlay = new DebugOverlay({
         element: document.getElementById('debugOverlay'),
         isTizenRuntime: isTizenRuntime
+    });
+    romManager = new RomManager({
+        manifestUrl: ROM_MANIFEST_URL
     });
 
     playerScene = new PlayerScene({
@@ -25,7 +29,7 @@ function init() {
     playerScene.init();
 
     selectorScene = new SelectorScene({
-        romManifestUrl: ROM_MANIFEST_URL,
+        romManager: romManager,
         onSelectRom: loadRom,
         onBack: handleSelectorBack
     });
@@ -52,28 +56,9 @@ async function setupEmulator() {
     var configured = await playerScene.configure();
 
     if (configured) {
-        await loadRoms();
+        await showSelectorView();
+        playerScene.clearStatus();
     }
-}
-
-async function loadRoms() {
-    var roms = await selectorScene.loadRoms();
-
-    if (roms.length === 0) {
-        playerScene.setStatus('No ROMs found in roms/manifest.json.', true);
-        return;
-    }
-
-    if (roms.length === 1) {
-        selectorScene.hideRail();
-        await playerScene.loadRom(roms[0]);
-        return;
-    }
-
-    showSelectorView();
-    selectorScene.showRail();
-    selectorScene.markSelectedRom();
-    playerScene.clearStatus();
 }
 
 function loadRom(rom) {
@@ -92,19 +77,17 @@ function handleSelectorBack() {
 
 function returnToSelector() {
     showSelectorView();
-    selectorScene.showRail();
-    selectorScene.markSelectedRom();
 }
 
-function showSelectorView() {
+async function showSelectorView() {
     appRootEl.setAttribute('data-view', 'selector');
-
-    if (selectorScene) {
-        selectorScene.setActive(true);
-    }
 
     if (playerScene) {
         playerScene.setActive(false);
+    }
+
+    if (selectorScene) {
+        await selectorScene.show();
     }
 }
 
