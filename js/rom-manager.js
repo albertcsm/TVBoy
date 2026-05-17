@@ -61,15 +61,13 @@ export class RomManager {
 }
 
 function getThemeForName(name) {
-    var themes = ['forest', 'cosmic', 'gold', 'neon', 'aqua', 'ember'];
-    var hash = 0;
-    var i;
+    var themes = ['regular', 'forest', 'gold', 'aqua', 'ember'];
 
-    for (i = 0; i < name.length; i += 1) {
-        hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+    if (name.indexOf(' DX') !== -1) {
+        return 'gold';
+    } else {
+        return 'regular';
     }
-
-    return themes[Math.abs(hash) % themes.length];
 }
 
 function getInitials(name) {

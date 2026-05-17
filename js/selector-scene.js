@@ -36,7 +36,6 @@ export class SelectorScene {
         this.detailGenreEl = document.getElementById('detailGenre');
         this.playSelectedButton = document.getElementById('playSelectedButton');
         this.detailPreviewImgEl = this._createCoverImage('detail-preview-art', '');
-
         this.detailArtEl.insertBefore(this.detailPreviewImgEl, this.detailInitialsEl);
         this.detailPreviewImgEl.addEventListener('error', this._showDetailInitials.bind(this));
         this.detailPreviewImgEl.addEventListener('load', this._hideDetailInitials.bind(this));
@@ -127,6 +126,14 @@ export class SelectorScene {
             button.setAttribute('aria-label', rom.name);
 
             cover.className = 'card-cover';
+            
+            // Add cartage image
+            var cartageImg = document.createElement('img');
+            cartageImg.src = resolveAssetUrl('images/cartage.png');
+            cartageImg.className = 'card-cartage';
+            cartageImg.setAttribute('aria-hidden', 'true');
+            cover.appendChild(cartageImg);
+            
             if (rom.cover) {
                 var img = self._createCoverImage('card-art', rom.name + ' cover art');
                 self._setCoverImage(img, rom.cover);
