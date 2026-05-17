@@ -14,16 +14,18 @@ export class SaveStateStore {
 
     async save(rom, saveState, metadata) {
         var record;
+        var romPath;
         var savedRecord;
         var screenshot;
 
         metadata = metadata || {};
         record = await this._getRecord(rom);
+        romPath = createRomRecordPath(rom);
         screenshot = this._compressScreenshot(metadata.screenshotImage);
         savedRecord = Object.assign(record || {}, {
-            romKey: createRomKey(rom),
+            romKey: createRomKeyFromPath(romPath),
             romName: rom.name,
-            romPath: rom.path,
+            romPath: romPath,
             saveState: saveState,
             screenshot: screenshot || (record && record.screenshot) || null,
             updatedAt: Date.now()
@@ -44,7 +46,7 @@ export class SaveStateStore {
     }
 
     async _getRecord(rom) {
-        var romKey = createRomKey(rom);
+        var romKey = createRomKeyFromPath(createRomRecordPath(rom));
 
         return this._getIndexedRecord(romKey);
     }
@@ -167,8 +169,16 @@ export class SaveStateStore {
 
 }
 
-function createRomKey(rom) {
-    return encodeURIComponent((rom && rom.path) || (rom && rom.name) || 'unknown-rom');
+function createRomRecordPath(rom) {
+    return stripRomsPrefix((rom && rom.path) || (rom && rom.name) || 'unknown-rom');
+}
+
+function createRomKeyFromPath(path) {
+    return encodeURIComponent(path);
+}
+
+function stripRomsPrefix(path) {
+    return path.replace(/^roms\//, '');
 }
 
 function getDataUrlMimeType(dataUrl) {

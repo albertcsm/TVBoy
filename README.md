@@ -30,12 +30,13 @@ sha256: 3ab2e7b189dcb623ab9fc63a9c7920f7dd4890ed54ca9fb872af01dc03658f45
 ```
 
 The browser cannot enumerate a local folder, so multiple ROMs must be listed in `roms/manifest.json`:
+Paths and covers in this file are resolved relative to `roms/`, so the `roms/` prefix is optional.
 
 ```json
 {
   "roms": [
-    { "name": "Waveform GB", "path": "roms/waveform.gb" },
-    { "name": "Another ROM", "path": "roms/another.gb" }
+    { "name": "Waveform GB", "path": "waveform.gb" },
+    { "name": "Another ROM", "path": "another.gb" }
   ]
 }
 ```
