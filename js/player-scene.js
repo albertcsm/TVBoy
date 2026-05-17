@@ -11,6 +11,8 @@ var EXIT_PROMPT_OPTIONS = [
     { label: 'Cancel', action: EXIT_PROMPT_ACTION.CANCEL },
     { label: 'Restart', action: EXIT_PROMPT_ACTION.RESTART }
 ];
+var SCREENSHOT_WIDTH = 160;
+var SCREENSHOT_HEIGHT = 144;
 
 export class PlayerScene {
     constructor(options) {
@@ -243,14 +245,18 @@ export class PlayerScene {
 
     async _persistCurrentState(options) {
         var saveState;
+        var screenshotImage;
 
         try {
             if (options.showStatus !== false) {
                 this.setStatus('Saving state...');
             }
 
+            screenshotImage = this._captureGameScreenshotImage();
             saveState = await this.emulator.saveState();
-            await this.saveStateStore.save(this.currentRom, saveState);
+            await this.saveStateStore.save(this.currentRom, saveState, {
+                screenshotImage: screenshotImage
+            });
 
             if (options.resumeAfterSave) {
                 await this.emulator.play();
@@ -266,6 +272,32 @@ export class PlayerScene {
             if (options.showStatus !== false) {
                 this.setStatus('Save failed.', true);
             }
+        }
+    }
+
+    _captureGameScreenshotImage() {
+        var captureCanvas;
+        var context;
+
+        if (!this.canvas || !this.canvas.width || !this.canvas.height) {
+            return null;
+        }
+
+        try {
+            captureCanvas = document.createElement('canvas');
+            captureCanvas.width = SCREENSHOT_WIDTH;
+            captureCanvas.height = SCREENSHOT_HEIGHT;
+            context = captureCanvas.getContext('2d');
+            if (!context) {
+                return null;
+            }
+            context.imageSmoothingEnabled = false;
+            context.drawImage(this.canvas, 0, 0, SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT);
+
+            return captureCanvas;
+        } catch (e) {
+            console.warn('Unable to capture save state screenshot:', e);
+            return null;
         }
     }
 

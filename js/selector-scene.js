@@ -3,12 +3,13 @@ import { InputAction } from './input/input-manager.js';
 export class SelectorScene {
     constructor(options) {
         this.romManager = options.romManager;
+        this.saveStateStore = options.saveStateStore;
         this.onSelectRom = options.onSelectRom;
         this.onBack = options.onBack;
         this.romListEl = null;
         this.gameCountTextEl = null;
         this.detailArtEl = null;
-        this.detailCoverImgEl = null;
+        this.detailPreviewImgEl = null;
         this.detailInitialsEl = null;
         this.detailTitleEl = null;
         this.detailTagsEl = null;
@@ -17,6 +18,7 @@ export class SelectorScene {
         this.playSelectedButton = null;
         this.availableRoms = [];
         this.selectedRomIndex = 0;
+        this.selectedDetailRequestId = 0;
         this.loadRomsPromise = null;
         this.active = false;
 
@@ -33,11 +35,11 @@ export class SelectorScene {
         this.detailReleasedEl = document.getElementById('detailReleased');
         this.detailGenreEl = document.getElementById('detailGenre');
         this.playSelectedButton = document.getElementById('playSelectedButton');
-        this.detailCoverImgEl = this._createCoverImage('detail-cover-art', '');
+        this.detailPreviewImgEl = this._createCoverImage('detail-preview-art', '');
 
-        this.detailArtEl.insertBefore(this.detailCoverImgEl, this.detailInitialsEl);
-        this.detailCoverImgEl.addEventListener('error', this._showDetailInitials.bind(this));
-        this.detailCoverImgEl.addEventListener('load', this._hideDetailInitials.bind(this));
+        this.detailArtEl.insertBefore(this.detailPreviewImgEl, this.detailInitialsEl);
+        this.detailPreviewImgEl.addEventListener('error', this._showDetailInitials.bind(this));
+        this.detailPreviewImgEl.addEventListener('load', this._hideDetailInitials.bind(this));
         this.playSelectedButton.addEventListener('click', this._confirmSelectedRom.bind(this));
     }
 
@@ -219,6 +221,7 @@ export class SelectorScene {
 
     _updateSelectedRomDetails() {
         var rom = this.availableRoms[this.selectedRomIndex];
+        var detailRequestId = this.selectedDetailRequestId + 1;
         var i;
         var tag;
 
@@ -226,17 +229,19 @@ export class SelectorScene {
             return;
         }
 
+        this.selectedDetailRequestId = detailRequestId;
         this.detailTitleEl.textContent = rom.name;
         this.detailReleasedEl.textContent = rom.released || '--';
         this.detailGenreEl.textContent = rom.genre || '--';
         this.detailInitialsEl.textContent = rom.initials;
         this.detailArtEl.className = 'detail-art theme-' + rom.theme;
-        this._setCoverImage(this.detailCoverImgEl, rom.cover);
+        this._setDetailImage(rom.cover, rom.name + ' cover art', false);
         if (rom.cover) {
             this._hideDetailInitials();
         } else {
             this._showDetailInitials();
         }
+        this._updateSelectedRomScreenshot(rom, detailRequestId);
         clearChildren(this.detailTagsEl);
 
         for (i = 0; i < rom.tags.length; i += 1) {
@@ -247,16 +252,40 @@ export class SelectorScene {
         }
     }
 
+    async _updateSelectedRomScreenshot(rom, detailRequestId) {
+        var record;
+        var screenshot;
+
+        if (!this.saveStateStore) {
+            return;
+        }
+
+        try {
+            record = await this.saveStateStore.getLatestRecord(rom);
+            if (detailRequestId !== this.selectedDetailRequestId) {
+                return;
+            }
+
+            screenshot = record && record.screenshot;
+            if (screenshot && screenshot.dataUrl) {
+                this._setDetailImage(screenshot.dataUrl, rom.name + ' latest saved screen', true);
+                this._hideDetailInitials();
+            }
+        } catch (e) {
+            console.warn('Unable to load save state screenshot:', e);
+        }
+    }
+
     _createCoverImage(className, altText) {
         var img = document.createElement('img');
 
         img.className = className;
         img.alt = altText;
         img.addEventListener('error', function() {
-            img.className = className + ' is-hidden';
+            img.classList.add('is-hidden');
         });
         img.addEventListener('load', function() {
-            img.className = className;
+            img.classList.remove('is-hidden');
         });
 
         return img;
@@ -273,11 +302,17 @@ export class SelectorScene {
     _setCoverImage(img, coverPath) {
         if (!coverPath) {
             img.removeAttribute('src');
-            img.className = img.className.indexOf('detail-cover-art') !== -1 ? 'detail-cover-art is-hidden' : 'card-art is-hidden';
+            img.className = img.classList.contains('detail-preview-art') ? 'detail-preview-art is-hidden' : 'card-art is-hidden';
             return;
         }
 
         img.src = resolveAssetUrl(coverPath);
+    }
+
+    _setDetailImage(imagePath, altText, isScreenshot) {
+        this.detailPreviewImgEl.alt = altText || '';
+        this.detailPreviewImgEl.className = 'detail-preview-art' + (isScreenshot ? ' is-screenshot' : '');
+        this._setCoverImage(this.detailPreviewImgEl, imagePath);
     }
 }
 

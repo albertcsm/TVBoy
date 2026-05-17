@@ -291,7 +291,7 @@ button:disabled {
 }
 
 .card-art,
-.detail-cover-art {
+.detail-preview-art {
     position: absolute;
     top: 58%;
     left: 50%;
@@ -302,15 +302,21 @@ button:disabled {
     z-index: 2;
 }
 
-.detail-cover-art {
+.detail-preview-art {
     top: 50%;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
+.detail-preview-art.is-screenshot {
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #050713;
+}
+
 .card-art.is-hidden,
-.detail-cover-art.is-hidden {
+.detail-preview-art.is-hidden {
     display: none;
 }
 
@@ -371,7 +377,7 @@ button:disabled {
 
 .detail-art {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 160 / 144;
     background-image: none;
     box-shadow: none;
 }

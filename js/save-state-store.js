@@ -1,6 +1,8 @@
 var DEFAULT_DB_NAME = 'tvboy-save-states';
 var DEFAULT_STORE_NAME = 'rom-save-states';
 var DB_VERSION = 1;
+var SCREENSHOT_MIME_TYPE = 'image/png';
+var SCREENSHOT_QUALITY = 0.85;
 
 export class SaveStateStore {
     constructor(options) {
@@ -10,16 +12,20 @@ export class SaveStateStore {
         this.storeName = options.storeName || DEFAULT_STORE_NAME;
     }
 
-    async save(rom, saveState) {
+    async save(rom, saveState, metadata) {
         var record;
         var savedRecord;
+        var screenshot;
 
+        metadata = metadata || {};
         record = await this._getRecord(rom);
+        screenshot = this._compressScreenshot(metadata.screenshotImage);
         savedRecord = Object.assign(record || {}, {
             romKey: createRomKey(rom),
             romName: rom.name,
             romPath: rom.path,
             saveState: saveState,
+            screenshot: screenshot || (record && record.screenshot) || null,
             updatedAt: Date.now()
         });
 
@@ -33,10 +39,37 @@ export class SaveStateStore {
         return record ? record.saveState || null : null;
     }
 
+    async getLatestRecord(rom) {
+        return this._getRecord(rom);
+    }
+
     async _getRecord(rom) {
         var romKey = createRomKey(rom);
 
         return this._getIndexedRecord(romKey);
+    }
+
+    _compressScreenshot(screenshotImage) {
+        var dataUrl;
+
+        if (!screenshotImage || typeof screenshotImage.toDataURL !== 'function') {
+            return null;
+        }
+
+        try {
+            dataUrl = screenshotImage.toDataURL(SCREENSHOT_MIME_TYPE, SCREENSHOT_QUALITY);
+
+            return {
+                dataUrl: dataUrl,
+                width: screenshotImage.width,
+                height: screenshotImage.height,
+                mimeType: getDataUrlMimeType(dataUrl),
+                capturedAt: Date.now()
+            };
+        } catch (e) {
+            console.warn('Unable to compress save state screenshot:', e);
+            return null;
+        }
     }
 
     _openDatabase() {
@@ -136,4 +169,10 @@ export class SaveStateStore {
 
 function createRomKey(rom) {
     return encodeURIComponent((rom && rom.path) || (rom && rom.name) || 'unknown-rom');
+}
+
+function getDataUrlMimeType(dataUrl) {
+    var match = /^data:([^;]+);/.exec(dataUrl || '');
+
+    return match ? match[1] : SCREENSHOT_MIME_TYPE;
 }

@@ -39,6 +39,7 @@ function init() {
 
     selectorScene = new SelectorScene({
         romManager: romManager,
+        saveStateStore: saveStateStore,
         inputManager: inputManager,
         onSelectRom: loadRom,
         onBack: handleSelectorBack
