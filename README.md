@@ -10,7 +10,7 @@ TVBoy is a Samsung TV Tizen web app that runs Game Boy ROMs through WasmBoy. It 
 - ROM picker when multiple ROMs are listed in `roms/manifest.json`
 - Separate selector and fullscreen player views
 - Tizen remote, keyboard, and browser Gamepad API input
-- Save and load latest WasmBoy save state
+- Auto-save when leaving a game and auto-resume when reopening it
 - RETURN key support for exiting the Tizen application
 - Debug overlay toggled by `0` or the blue remote key
 
@@ -54,9 +54,9 @@ When adding ROMs for the TV build, keep `tizen_web_project.yaml` aligned by addi
 - Yellow key or `L`: load latest state
 - Play/Pause key or `P`: pause/resume
 - Browser `?debug=1`; on TV, blue key, `0`, or gamepad R2: debug overlay
-- Esc, RETURN, Xbox View, or Xbox Guide/Menu when exposed: leave the player and return to games; from games it exits the Tizen app on Tizen
+- Esc, RETURN, Xbox View, or Xbox Guide/Menu when exposed: open the game menu; from games it exits the Tizen app on Tizen
 
-WasmBoy also persists cartridge RAM through IndexedDB/localStorage when the ROM supports in-game saves. The Save and Load buttons use WasmBoy save states.
+WasmBoy also persists cartridge RAM through IndexedDB/localStorage when the ROM supports in-game saves. The app stores the latest save state per ROM path, so variants and different ROM files do not load each other's save state.
 
 ## Project Structure
 
@@ -69,7 +69,7 @@ WasmBoy also persists cartridge RAM through IndexedDB/localStorage when the ROM 
 ├── js/background.js                 # Canvas background scene
 ├── js/input.js                      # Keyboard, Tizen remote, and gamepad input
 ├── js/main.js                       # App coordinator, input routing, debug overlay
-├── js/player-scene.js               # Playing scene, emulator canvas, HUD, saves
+├── js/player-scene.js               # Playing scene, emulator canvas, menu, saves
 ├── js/selector-scene.js             # Game selection scene and ROM metadata UI
 ├── js/vendor/wasmboy.wasm.esm.js    # Generated WasmBoy ESM bundle used by TV package
 ├── roms/                            # Local ROMs, ignored by Git

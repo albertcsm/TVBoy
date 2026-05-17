@@ -534,31 +534,61 @@ button:disabled {
     display: flex;
 }
 
-#playerHud {
+.exit-prompt {
     position: fixed;
-    top: 22px;
-    right: 22px;
-    z-index: 4;
+    inset: 0;
+    z-index: 8;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background: rgba(0, 0, 0, 0.72);
+}
+
+.exit-prompt.is-visible {
     display: flex;
+}
+
+.exit-prompt-panel {
+    width: min(520px, 86vw);
+    padding: 26px;
+    border: 1px solid rgba(166, 198, 255, 0.34);
+    border-radius: var(--radius);
+    background: rgba(4, 9, 24, 0.96);
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.exit-prompt-panel h2 {
+    margin: 0 0 18px;
+    color: #f7fbff;
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+.exit-prompt-options {
+    display: grid;
     gap: 10px;
-    opacity: 0;
-    transition: opacity 140ms ease;
 }
 
-#playerView:hover #playerHud,
-#playerHud:focus-within {
-    opacity: 1;
-}
-
-#playerHud button {
-    min-width: 86px;
-    min-height: 44px;
-    padding: 0 14px;
-    border-color: rgba(145, 178, 255, 0.34);
-    background: rgba(8, 16, 42, 0.76);
-    color: #ecf3ff;
-    font-size: 0.92rem;
+.exit-prompt-option {
+    width: 100%;
+    min-height: 58px;
+    padding: 0 18px;
+    border-color: rgba(140, 165, 226, 0.28);
+    background: rgba(15, 24, 54, 0.88);
+    color: #f7fbff;
+    font-size: 1.08rem;
     font-weight: 800;
+    text-align: left;
+}
+
+.exit-prompt-option:focus,
+.exit-prompt-option:hover,
+.exit-prompt-option.is-selected {
+    border-color: rgba(118, 205, 255, 0.96);
+    outline: 3px solid rgba(131, 93, 255, 0.68);
+    outline-offset: 2px;
+    background: rgba(42, 65, 132, 0.94);
 }
 
 .debug-overlay {
@@ -653,14 +683,4 @@ button:disabled {
         display: none;
     }
 
-    #playerHud {
-        top: 10px;
-        right: 10px;
-    }
-
-    #playerHud button {
-        min-width: 64px;
-        padding: 0 8px;
-        font-size: 0.82rem;
-    }
 }

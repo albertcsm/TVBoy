@@ -61,11 +61,11 @@
         <div id="statusOverlay">Loading emulator...</div>
       </div>
 
-      <div id="playerHud" aria-label="Player actions">
-        <button id="pauseButton" type="button">Pause</button>
-        <button id="saveButton" type="button">Save</button>
-        <button id="loadButton" type="button">Load</button>
-        <button id="exitGameButton" type="button">Games</button>
+      <div id="exitPrompt" class="exit-prompt" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="exitPromptTitle">
+        <div class="exit-prompt-panel">
+          <h2 id="exitPromptTitle">Game Menu</h2>
+          <div id="exitPromptOptions" class="exit-prompt-options" role="listbox" aria-label="Game menu options"></div>
+        </div>
       </div>
     </section>
   </main>

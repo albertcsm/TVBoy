@@ -2,12 +2,13 @@ import { DebugOverlay } from './debug-overlay.js';
 import { InputManager } from './input/input-manager.js';
 import { PlayerScene } from './player-scene.js';
 import { RomManager } from './rom-manager.js';
+import { SaveStateStore } from './save-state-store.js';
 import { SelectorScene } from './selector-scene.js';
 import { WasmBoy } from './vendor/wasmboy.wasm.esm.js';
 
 var ROM_MANIFEST_URL = 'roms/manifest.json';
 
-var appRootEl, inputManager, romManager, selectorScene, playerScene, debugOverlay;
+var appRootEl, inputManager, romManager, saveStateStore, selectorScene, playerScene, debugOverlay;
 
 function init() {
     appRootEl = document.getElementById('appRoot');
@@ -23,9 +24,11 @@ function init() {
     romManager = new RomManager({
         manifestUrl: ROM_MANIFEST_URL
     });
+    saveStateStore = new SaveStateStore();
 
     playerScene = new PlayerScene({
         emulator: WasmBoy,
+        saveStateStore: saveStateStore,
         inputManager: inputManager,
         onShowPlayer: showPlayerView,
         onExitToSelector: returnToSelector,
@@ -77,14 +80,14 @@ function handleSelectorBack() {
 }
 
 function returnToSelector() {
-    showSelectorView();
+    return showSelectorView();
 }
 
 async function showSelectorView() {
     appRootEl.setAttribute('data-view', 'selector');
 
     if (playerScene) {
-        playerScene.setActive(false);
+        await playerScene.setActive(false);
     }
 
     if (selectorScene) {
