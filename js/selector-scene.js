@@ -15,7 +15,6 @@ export class SelectorScene {
         this.detailTagsEl = null;
         this.detailReleasedEl = null;
         this.detailGenreEl = null;
-        this.playSelectedButton = null;
         this.availableRoms = [];
         this.selectedRomIndex = 0;
         this.selectedDetailRequestId = 0;
@@ -34,12 +33,10 @@ export class SelectorScene {
         this.detailTagsEl = document.getElementById('detailTags');
         this.detailReleasedEl = document.getElementById('detailReleased');
         this.detailGenreEl = document.getElementById('detailGenre');
-        this.playSelectedButton = document.getElementById('playSelectedButton');
         this.detailPreviewImgEl = this._createCoverImage('detail-preview-art', '');
         this.detailArtEl.insertBefore(this.detailPreviewImgEl, this.detailInitialsEl);
         this.detailPreviewImgEl.addEventListener('error', this._showDetailInitials.bind(this));
         this.detailPreviewImgEl.addEventListener('load', this._hideDetailInitials.bind(this));
-        this.playSelectedButton.addEventListener('click', this._confirmSelectedRom.bind(this));
     }
 
     setActive(active) {
