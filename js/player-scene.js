@@ -13,6 +13,9 @@ var EXIT_PROMPT_OPTIONS = [
 ];
 var SCREENSHOT_WIDTH = 160;
 var SCREENSHOT_HEIGHT = 144;
+var NORMAL_SPEED = 1;
+var SLOW_MOTION_SPEED = 0.5;
+var FAST_FORWARD_SPEED = 2;
 
 export class PlayerScene {
     constructor(options) {
@@ -36,6 +39,8 @@ export class PlayerScene {
         this.exitPromptSelectionIndex = 0;
         this.wasPlayingBeforePrompt = false;
         this.handlingPromptAction = false;
+        this.slowMotionActive = false;
+        this.fastForwardActive = false;
 
         this._bindInput(options.inputManager);
     }
@@ -56,6 +61,7 @@ export class PlayerScene {
 
         if (!active) {
             this.active = false;
+            this._setPlaybackSpeedState(false, false);
             this._hideExitPrompt(false);
             await this._autoSaveState();
             if (this.currentRom && this.emulator && this.emulator.isReady()) {
@@ -148,6 +154,7 @@ export class PlayerScene {
             return;
         }
 
+        this._setPlaybackSpeedState(!!e.state[InputAction.FAST_FORWARD], !!e.state[InputAction.SLOW_MOTION]);
         this._setJoypadState(this._createJoypadState(e.state));
     }
 
@@ -435,6 +442,7 @@ export class PlayerScene {
         this.exitPromptVisible = true;
         this.exitPromptSelectionIndex = 0;
         this.wasPlayingBeforePrompt = this.emulator.isPlaying();
+        this._setPlaybackSpeedState(false, false);
         this._clearJoypadState();
 
         if (this.wasPlayingBeforePrompt) {
@@ -544,6 +552,7 @@ export class PlayerScene {
         }
 
         await this._hideExitPrompt(false);
+        this._setPlaybackSpeedState(false, false);
         await this.emulator.pause();
         this.currentSaveStates = [];
         await this.emulator.loadROM(rom.path, { fileName: getFileName(rom.path) });
@@ -573,6 +582,40 @@ export class PlayerScene {
         }
 
         this.emulator.setJoypadState(this._createJoypadState());
+    }
+
+    _setPlaybackSpeedState(fastForwardActive, slowMotionActive) {
+        if (this.fastForwardActive === fastForwardActive && this.slowMotionActive === slowMotionActive) {
+            return;
+        }
+
+        this.fastForwardActive = fastForwardActive;
+        this.slowMotionActive = slowMotionActive;
+        this._applyEmulatorSpeed();
+    }
+
+    _applyEmulatorSpeed() {
+        if (!this.emulator || !this.configured) {
+            return;
+        }
+
+        try {
+            this.emulator.setSpeed(this._getEmulatorSpeed());
+        } catch (e) {
+            console.warn('Unable to update emulator speed:', e);
+        }
+    }
+
+    _getEmulatorSpeed() {
+        if (this.fastForwardActive) {
+            return FAST_FORWARD_SPEED;
+        }
+
+        if (this.slowMotionActive) {
+            return SLOW_MOTION_SPEED;
+        }
+
+        return NORMAL_SPEED;
     }
 
     _canUseRunningRom(showStatus) {

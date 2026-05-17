@@ -22,6 +22,8 @@ A                  -> Game Boy B / confirm selected ROM
 B                  -> Game Boy A / confirm selected ROM
 X                  -> save state
 Y                  -> load latest state
+L1                 -> hold for slow motion
+R1                 -> hold to fast-forward
 L2                 -> pause/resume
 R2                 -> toggle debug mode on TV
 Start              -> Game Boy Start
@@ -38,6 +40,8 @@ The button indexes follow the common standard gamepad layout:
 1 B
 2 X
 3 Y
+4 L1
+5 R1
 6 L2
 7 R2
 8 View / Back

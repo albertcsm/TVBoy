@@ -53,6 +53,8 @@ When adding ROMs for the TV build, keep `tizen_web_project.yaml` aligned by addi
 - Green key or `S`: save state
 - Yellow key or `L`: load latest state
 - Play/Pause key or `P`: pause/resume
+- `,` or gamepad L1: hold for slow motion
+- `.` or gamepad R1: hold to fast-forward
 - Browser `?debug=1`; on TV, blue key, `0`, or gamepad R2: debug overlay
 - Esc, RETURN, Xbox View, or Xbox Guide/Menu when exposed: open the game menu; from games it exits the Tizen app on Tizen
 

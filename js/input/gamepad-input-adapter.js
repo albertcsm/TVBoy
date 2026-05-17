@@ -5,6 +5,8 @@ var GamepadButton = Object.freeze({
     B: 'b',
     X: 'x',
     Y: 'y',
+    LEFT_SHOULDER: 'left_shoulder',
+    RIGHT_SHOULDER: 'right_shoulder',
     LEFT_TRIGGER: 'left_trigger',
     RIGHT_TRIGGER: 'right_trigger',
     VIEW: 'view',
@@ -21,6 +23,8 @@ var GAMEPAD_BUTTON_INDEXES = Object.freeze({
     b: 1,
     x: 2,
     y: 3,
+    left_shoulder: 4,
+    right_shoulder: 5,
     left_trigger: 6,
     right_trigger: 7,
     view: 8,
@@ -108,6 +112,8 @@ export class GamepadInputAdapter {
         state[InputAction.SAVE_STATE] = this._isButtonPressed(gamepad, GamepadButton.X);
         state[InputAction.LOAD_STATE] = this._isButtonPressed(gamepad, GamepadButton.Y);
         state[InputAction.PAUSE] = this._isButtonPressed(gamepad, GamepadButton.LEFT_TRIGGER);
+        state[InputAction.SLOW_MOTION] = this._isButtonPressed(gamepad, GamepadButton.LEFT_SHOULDER);
+        state[InputAction.FAST_FORWARD] = this._isButtonPressed(gamepad, GamepadButton.RIGHT_SHOULDER);
         state[InputAction.DEBUG] = this._isButtonPressed(gamepad, GamepadButton.RIGHT_TRIGGER);
 
         return state;

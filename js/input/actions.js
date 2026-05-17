@@ -10,6 +10,8 @@ export const InputAction = Object.freeze({
     SAVE_STATE: 'save_state',
     LOAD_STATE: 'load_state',
     PAUSE: 'pause',
+    SLOW_MOTION: 'slow_motion',
+    FAST_FORWARD: 'fast_forward',
     DEBUG: 'debug'
 });
 
@@ -26,6 +28,8 @@ export function createEmptyActionState() {
         save_state: false,
         load_state: false,
         pause: false,
+        slow_motion: false,
+        fast_forward: false,
         debug: false
     };
 }

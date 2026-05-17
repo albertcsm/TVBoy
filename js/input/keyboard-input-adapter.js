@@ -15,6 +15,8 @@ export class KeyboardInputAdapter {
             38: InputAction.UP,
             39: InputAction.RIGHT,
             40: InputAction.DOWN,
+            188: InputAction.SLOW_MOTION,
+            190: InputAction.FAST_FORWARD,
             88: InputAction.SECONDARY,
             90: InputAction.PRIMARY
         };
