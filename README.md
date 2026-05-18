@@ -2,6 +2,8 @@
 
 TVBoy is a Samsung TV Tizen web app that runs Game Boy ROMs through WasmBoy. It is designed for local ROM files packaged with the app, remote-control input, browser gamepads, and WasmBoy save states.
 
+![TVBoy gameplay screenshot](docs/screenshot.png)
+
 ## Features
 
 - WasmBoy Game Boy/Game Boy Color emulation in a canvas
