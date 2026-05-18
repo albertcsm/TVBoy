@@ -1,0 +1,9 @@
+[
+    {
+      "name": "Waveform GB",
+      "path": "waveform.gb",
+      "released": "Homebrew",
+      "genre": "Utility",
+      "tags": ["Homebrew", "Test ROM", "Emulator"]
+    }
+]
